@@ -52,6 +52,15 @@ python -m venv .venv
 pip install -e .
 ```
 
+### Windows sem Python
+
+Duas versões podem ser geradas com `pwsh packaging/windows/build.ps1` (requer Python 3.11+ e Inno Setup 6):
+
+- **Portátil** (`dist/NEXUS-<versão>-portatil.exe`): um arquivo, abre direto.
+- **Instalador** (`dist/NEXUS-<versão>-instalador.exe`): instala para o usuário atual, cria atalho no Iniciar e pode ser desinstalado.
+
+As duas abrem o painel no navegador e guardam o histórico em `~/.nexus`. Fechar a janela encerra o NEXUS. Como os executáveis não são assinados, o Windows pode avisar que o editor é desconhecido.
+
 ## Uso
 
 ```bash

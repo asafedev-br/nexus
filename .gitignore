@@ -7,3 +7,6 @@ web/demo.json
 _site/
 *.egg-info/
 web/care.json
+build/
+dist/
+.venv-build/

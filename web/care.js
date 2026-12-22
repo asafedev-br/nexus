@@ -48,9 +48,42 @@ function confirmable(button, question, action) {
   };
 }
 
+/** Um arco por pendência; clicar leva até ela. Sem pendências, o anel fecha em ciano. */
+function ring(pending) {
+  const NS = "http://www.w3.org/2000/svg";
+  const make = (name, attrs) => {
+    const node = document.createElementNS(NS, name);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    return node;
+  };
+  const step = 360 / Math.max(1, pending.length);
+  const gap = pending.length > 1 ? 6 : 0;
+  const arcs = pending.map((check, i) => {
+    const arc = make("circle", { r: 56, pathLength: 360, "stroke-dasharray": `${step - gap} ${360 - step + gap}`, transform: `rotate(${-90 + i * step})`, tabindex: 0, role: "button", "aria-label": check.title, class: check.level });
+    const title = make("title", {});
+    title.textContent = check.title;
+    arc.append(title);
+    const go = () => {
+      const target = $("checks").children[i];
+      target.scrollIntoView({ block: "center", behavior: "smooth" });
+      target.classList.remove("flash");
+      void target.offsetWidth; // reinicia a animação
+      target.classList.add("flash");
+    };
+    arc.onclick = go;
+    arc.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go());
+    return arc;
+  });
+  const count = make("text", { y: 12 });
+  count.textContent = pending.length || "ok";
+  $("ring").replaceChildren(...(arcs.length ? arcs : [make("circle", { r: 56, class: "ok" })]), count);
+}
+
 function render() {
   const { info, checks, junk, moves } = data;
-  const pending = checks.filter((c) => c.level !== "ok").length;
+  const open = checks.filter((c) => c.level !== "ok"); // já vêm antes dos itens em ordem
+  const pending = open.length;
+  ring(open);
   $("care-headline").textContent = pending === 0 ? "Seu computador está em ordem" : pending === 1 ? "1 ponto pede atenção" : `${pending} pontos pedem atenção`;
   $("checks").replaceChildren(
     ...checks.map((c) => {

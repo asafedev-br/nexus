@@ -24,6 +24,7 @@ Remove-Item "$web\demo.json", "$web\care.json", "$web\health.json" -ErrorAction 
 $common = @(
     "-m", "PyInstaller", "--noconfirm", "--clean", "--name", "NEXUS", "--windowed", "--icon", "$PSScriptRoot\nexus.ico",
     "--add-data", "$web;web",
+    "--copy-metadata", "nexus-system-intelligence",
     "--collect-submodules", "uvicorn", "--collect-submodules", "websockets",
     "--specpath", "$root\build", "--paths", $root
 )

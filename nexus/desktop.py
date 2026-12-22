@@ -8,6 +8,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from . import updater
+
 HOST = "127.0.0.1"
 PORTS = range(8765, 8775)
 TITLE = "NEXUS - Monitor do PC"  # único o bastante para achar a janela pelo nome
@@ -49,13 +51,26 @@ def pick_port(ports=PORTS) -> tuple[int, bool]:
     raise RuntimeError(f"nenhuma porta livre entre {ports[0]} e {ports[-1]}")
 
 
+_mutex = None
+
+
+def release_instance() -> None:
+    """Solta a marca antes de atualizar: com ela presa, o instalador silencioso desiste."""
+    global _mutex
+    if _mutex:
+        ctypes.WinDLL("kernel32").CloseHandle(ctypes.c_void_p(_mutex))
+        _mutex = None
+
+
 def claim_instance() -> bool:
     """Marca este processo como o NEXUS aberto. Falso se já existe outro."""
     if getattr(ctypes, "windll", None) is None:
         return True
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     # O Windows solta a marca sozinho quando o processo termina.
-    kernel32.CreateMutexW(None, False, MUTEX)
+    global _mutex
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
+    _mutex = kernel32.CreateMutexW(None, False, MUTEX)
     return ctypes.get_last_error() != 183  # ERROR_ALREADY_EXISTS
 
 
@@ -151,14 +166,42 @@ def focus_existing(tries: int = 100) -> None:
         time.sleep(0.2)
 
 
-def main(show=show_window, build=make_server, warn=alert) -> None:
+def start_update():
+    """Procura versão nova sem atrasar a abertura. Devolve a função que instala ao fechar."""
+    if not updater.is_installed():
+        return lambda: None
+    ready = []
+
+    def look() -> None:
+        try:
+            found = updater.download(data_dir() / "update", updater.current_version())
+            if found:
+                ready.append(found)
+        except Exception:  # sem internet ou GitHub fora: fica para a próxima
+            logging.getLogger("nexus").warning("não deu para procurar atualização", exc_info=True)
+
+    threading.Thread(target=look, daemon=True).start()
+
+    def apply() -> None:
+        if ready:
+            release_instance()
+            updater.install(*ready[0])
+
+    return apply
+
+
+def main(show=show_window, build=make_server, warn=alert, update=start_update) -> None:
     logging.basicConfig(filename=data_dir() / "nexus.log", level=logging.WARNING,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:
         if not claim_instance():
             focus_existing()
             return
-        run(show, build)
+        apply_update = update()
+        try:
+            run(show, build)
+        finally:  # se o painel não abrir, a versão nova ainda pode consertar
+            apply_update()
     except Exception as error:
         logging.getLogger("nexus").exception("falha ao abrir")
         warn(f"O NEXUS não conseguiu abrir: {error}\n\n"

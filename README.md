@@ -1,0 +1,72 @@
+# NEXUS
+
+Monitor de computador que aprende o que é normal na sua máquina e avisa, em português, quando algo sai disso: o que aconteceu, qual programa está envolvido e o que fazer. O detector é escrito à mão, sem biblioteca de aprendizado de máquina.
+
+**[Ver a demonstração](https://asafedev-br.github.io/nexus/)** (uma hora simulada de quatro situações)
+
+![Painel com o processador fora do padrão e o aviso correspondente](docs/tela.png)
+
+## O que faz
+
+- Acompanha processador, memória e disco.
+- Mostra a **faixa normal** de cada um e marca o que sai dela.
+- Ignora picos curtos, que todo computador tem.
+- Prevê quando memória ou disco vão encher.
+- Aponta o programa responsável, e no caso de vazamento, o que mais cresceu.
+- Guarda uma semana de histórico em SQLite.
+
+## Instalação
+
+Precisa de Python 3.11 ou mais novo.
+
+```bash
+git clone https://github.com/asafedev-br/nexus
+cd nexus
+python -m venv .venv
+.venv\Scripts\activate        # Linux e macOS: source .venv/bin/activate
+pip install -e .
+```
+
+## Uso
+
+```bash
+nexus              # painel em http://127.0.0.1:8765
+nexus terminal     # só os avisos, no terminal
+nexus demo         # gera os dados da demonstração
+```
+
+Nos primeiros 40 segundos ele ainda está aprendendo o normal.
+
+## Privacidade
+
+Tudo fica no seu computador. O painel atende só em `127.0.0.1` e recusa pedidos vindos de outros endereços, porque a lista de programas abertos é informação privada.
+
+## Como funciona por dentro
+
+1. **Coleta** (`collector.py`): o `psutil` lê o sistema a cada 2 segundos.
+2. **Normal** (`stats.py`): mediana das últimas 60 leituras e desvio absoluto mediano (MAD). Média e desvio padrão seriam puxados pelo próprio pico que se quer achar.
+3. **Detecção** (`detector.py`): um episódio abre depois de 5 leituras seguidas fora da faixa e fecha depois de 5 dentro. Enquanto está aberto, o normal não aprende com ele; se durar demais, vira o novo costume.
+4. **Tendência**: inclinação de Theil-Sen (mediana das inclinações entre pares de pontos), que um salto isolado não distorce.
+5. **Diagnóstico** (`diagnose.py`): regras que viram o episódio em texto e próximo passo.
+
+A demonstração não reimplementa nada em JavaScript: ela mostra a saída do próprio motor em Python, gerada na publicação.
+
+## Testes
+
+```bash
+pip install -e ".[dev]"
+pytest --cov
+```
+
+Os cenários são reproduzíveis: o teste exige que o uso normal não gere aviso nenhum e que o vazamento seja previsto antes de a memória encher.
+
+## Limites
+
+- Os limiares foram ajustados nos cenários simulados. No seu computador pode haver aviso a mais ou a menos.
+- A previsão supõe que o ritmo continue; é uma estimativa grosseira.
+- O `psutil` não lê temperatura no Windows nem no macOS, então o painel não mostra temperatura.
+- Não encerra programas: só avisa.
+
+## Licença
+
+MIT

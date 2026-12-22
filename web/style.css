@@ -469,3 +469,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .row-head strong { font-size: 18px; }
   #health-axis { margin-left: 0; }
 }
+
+#download { padding: 6px 14px; border: 1px solid #1e8fff; background: #1e8fff; color: #02101f; font-weight: 600; font-size: 13px; text-decoration: none; }
+#download:hover, #download:focus-visible { background: #7fe3ff; border-color: #7fe3ff; }
+#download[hidden] { display: none; }

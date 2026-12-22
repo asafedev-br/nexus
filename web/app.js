@@ -320,6 +320,7 @@ async function startDemo() {
   const response = await fetch("demo.json");
   if (!response.ok) throw new Error("demo.json não encontrado; rode: nexus demo");
   demo = await response.json();
+  $("download").hidden = false; // só o site oferece o instalador; o aplicativo já está instalado
   $("mode").textContent = "Demonstração: uma hora simulada";
   $("play").hidden = false;
   $("scrub").hidden = false;

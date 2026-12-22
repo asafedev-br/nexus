@@ -18,6 +18,12 @@ Monitor de computador que aprende o que é normal na sua máquina e avisa, em po
 - Desenha o computador em um **gêmeo isométrico** que dá para abrir e desmontar, com a peça em alerta marcada.
 - Três temas de cor: azul, ouro e verde.
 
+## Histórico de saúde
+
+A aba **Histórico** resume o que ficou gravado, por dia (a última semana) ou por hora (as últimas 24): processador, memória, disco, temperatura quando há sensor e a quantidade de alertas. No topo, uma frase diz o que mais mudou, por exemplo: "Em 12/03, a memória ficou mais ocupada: média de 55%, 15 pontos acima dos dias anteriores." Períodos sem leitura ficam em branco, e a comparação só aparece quando há pelo menos 2 dias (ou 2 horas) gravados. Um banco criado por uma versão anterior continua funcionando; a temperatura passa a ser gravada a partir da atualização.
+
+O resumo é feito em `health.py`; a demonstração usa o mesmo código sobre uma semana fictícia.
+
 ## Investigar
 
 - **Por que travou?** lê os registros do Windows dos últimos 7 dias (discos, desligamentos, driver de vídeo, programas que pararam) e diz o que fazer.

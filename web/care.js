@@ -182,7 +182,7 @@ export function setupCare(example) {
 
   const tabs = document.querySelectorAll("#tabs [data-view]");
   // Cada tela tem um endereço; "disco" sozinho já é o nome de um cenário da demonstração.
-  const hashes = { care: "cuidar", incidents: "travou", storage: "raio-x", network: "rede", apps: "aplicativos" };
+  const hashes = { care: "cuidar", incidents: "travou", storage: "raio-x", network: "rede", apps: "aplicativos", health: "historico" };
   for (const tab of tabs) {
     tab.onclick = () => {
       const view = tab.dataset.view;

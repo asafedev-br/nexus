@@ -19,7 +19,7 @@ $version = Invoke-Step $python -c "from importlib.metadata import version; print
 $web = "$root\build\web"
 if (Test-Path $web) { Remove-Item $web -Recurse -Force }
 Copy-Item "$root\web" $web -Recurse
-Remove-Item "$web\demo.json", "$web\care.json" -ErrorAction SilentlyContinue
+Remove-Item "$web\demo.json", "$web\care.json", "$web\health.json" -ErrorAction SilentlyContinue
 
 $common = @(
     "-m", "PyInstaller", "--noconfirm", "--clean", "--name", "NEXUS", "--console",

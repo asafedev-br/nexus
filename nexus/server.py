@@ -9,7 +9,7 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request, WebSocket, W
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import apps, care, cleanup, incidents, network, organize, storage, system
+from . import apps, care, cleanup, health, incidents, network, organize, storage, system
 from .engine import Engine
 from .store import Store
 
@@ -67,6 +67,10 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
     @app.get("/api/history")
     def get_history():
         return {"frames": history, "events": store.events()}
+
+    @app.get("/api/health")
+    def get_health():
+        return health.summarize(store.hours(), store.events(limit=1000))
 
     @app.websocket("/api/live")
     async def live(socket: WebSocket):

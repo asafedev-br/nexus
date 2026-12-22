@@ -1,6 +1,7 @@
 import { setupCare } from "./care.js";
 import { setupApps } from "./apps.js";
 import { setupViews } from "./views.js";
+import { setupHealth } from "./health.js";
 import { buildCore, drawCore, forgetPick, openTwin } from "./core.js";
 import { attr, buildHud, changed, drawHour, drawHud, drawMachine, drawRuler, startClock } from "./hud.js";
 
@@ -324,6 +325,7 @@ async function startDemo() {
   $("scrub").hidden = false;
   setupApps(true);
   setupViews(true);
+  setupHealth(true);
   for (const [name, { title }] of Object.entries(demo)) {
     const button = el("button", title);
     button.type = "button";
@@ -389,6 +391,7 @@ async function startLive() {
   render();
   connect();
   setupViews(false);
+  setupHealth(false);
   setupApps(false);
   setupCare();
   return true;

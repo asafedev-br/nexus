@@ -2,12 +2,14 @@ import sys
 import types
 import os
 import json
+import sqlite3
 import time
+from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
 
-from nexus import demo, scenarios
+from nexus import demo, health, scenarios
 from nexus.collector import Collector
 from nexus.detector import RULES, Detector
 from nexus.diagnose import culprit, diagnose, duration
@@ -141,6 +143,9 @@ def test_demo_file(tmp_path):
     data = json.loads(path.read_text(encoding="utf-8"))
     assert set(data) == set(scenarios.TITLES)
     assert len(data["disco"]["frames"]) == scenarios.LENGTH
+    week = json.loads(path.with_name("health.json").read_text(encoding="utf-8"))
+    assert week["dias"]["phrase"] and week["horas"]["phrase"]
+    assert len(week["horas"]["points"]) == 24
 
 
 def test_collector_reads_this_machine():
@@ -419,3 +424,84 @@ def test_server_new_readings(tmp_path, monkeypatch):
         assert client.get("/api/storage").status_code == 403
         assert client.get("/api/storage", headers=mine).status_code == 200
         assert client.get("/api/storage?root=C:/Windows", headers=mine).status_code == 400
+
+
+def noon(day, hour=12):
+    """Horário local, para os testes valerem em qualquer fuso."""
+    return datetime(2026, 3, day, hour).timestamp()
+
+
+def record(store, start, cpu=10, memoria=40, disco=60, temperatura=None, count=40):
+    for i in range(count):
+        store.save(Sample(start + i, cpu, memoria, disco, temperatura), [])
+
+
+def test_health_says_what_changed_between_days():
+    store = Store()
+    record(store, noon(10), memoria=40, temperatura=50)
+    record(store, noon(12), memoria=55, temperatura=52)
+    alert = diagnose("memoria", "limite", Sample(noon(12), 1, 99, 1), None)
+    store.save(Sample(noon(12, 13), 10, 55, 60), [alert])
+    days = health.summarize(store.hours(), store.events())["dias"]
+    assert [p["label"] for p in days["points"]] == ["10/03", "11/03", "12/03"]
+    first, gap, last = days["points"]
+    assert gap["cpu"] is None and gap["count"] == 0
+    assert first["temperatura"] == 50 and first["alertas"] == 0
+    assert last["alertas"] == 1 and last["avisos"] == [alert.title]
+    assert days["phrase"] == (
+        "Em 12/03, a memória ficou mais ocupada: média de 55%, 15 pontos acima dos dias anteriores. "
+        "Alertas: 1, contra 0 nos dias anteriores."
+    )
+
+
+def test_health_compares_recent_hours_and_keeps_only_a_day():
+    store = Store()
+    record(store, noon(9), cpu=90)
+    for hour in (8, 9, 10, 11):
+        record(store, noon(10, hour), cpu=60 if hour < 10 else 20)
+    hours = health.summarize(store.hours(), [])["horas"]
+    assert len(hours["points"]) == health.HOURS
+    assert "o processador trabalhou menos: média de 20%" in hours["phrase"]
+    assert hours["phrase"].startswith("Nas últimas 2 horas com leitura")
+    assert hours["points"][-1]["temperatura"] is None
+
+
+def test_health_without_change_or_without_enough_data():
+    store = Store()
+    assert health.summarize(store.hours(), [])["dias"] == {"points": [], "phrase": None}
+    record(store, noon(10))
+    record(store, noon(11, 8), count=5)  # poucas leituras não representam um dia
+    days = health.summarize(store.hours(), [])["dias"]
+    assert days["phrase"] is None and days["points"][1]["cpu"] is None
+    record(store, noon(11, 9), temperatura=90)
+    summary = health.summarize(store.hours(), [])
+    assert "parecido com o dos dias anteriores" in summary["dias"]["phrase"]
+    assert summary["horas"]["phrase"].startswith("Na última hora")
+
+
+def test_old_database_keeps_working(tmp_path):
+    path = tmp_path / "antigo.db"
+    old = sqlite3.connect(path)
+    old.executescript(
+        "CREATE TABLE samples(t REAL PRIMARY KEY, cpu REAL, memoria REAL, disco REAL);"
+        "CREATE TABLE events(metric TEXT, kind TEXT, start REAL, end REAL, title TEXT,"
+        " explanation TEXT, action TEXT, PRIMARY KEY(metric, kind, start));"
+    )
+    with old:
+        old.executemany("INSERT INTO samples VALUES(?,?,?,?)", [(noon(10) + i, 10, 40, 60) for i in range(40)])
+    old.close()
+    store = Store(path)
+    assert store.hours()[0]["temperatura"] is None
+    record(store, noon(11), temperatura=55)
+    assert [h["temperatura"] for h in store.hours()] == [None, 55]
+    store.save(Sample(noon(30), 1, 1, 1), [])  # passada uma semana, tudo o que é velho sai
+    assert store.db.execute("SELECT COUNT(*) FROM temperatures").fetchone() == (0,)
+    store.db.close()
+
+
+def test_server_health(tmp_path):
+    store = Store()
+    record(store, noon(10))
+    app = create_app(Collector(), store, interval=60, web=tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        assert client.get("/api/health").json()["dias"]["points"]

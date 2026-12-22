@@ -1,3 +1,5 @@
+import { buildCore, drawCore } from "./core.js";
+
 const METRICS = { cpu: "Processador", memoria: "Memória", disco: "Disco" };
 const VISIBLE = 360;
 const $ = (id) => document.getElementById(id);
@@ -8,6 +10,29 @@ let index = 0;
 let timer = null;
 let demo = null;
 let step = 10;
+let voice = false;
+let spoken = "";
+
+buildCore($("core"));
+
+/** Fala o veredito quando ele muda. Só se a pessoa ligar a voz. */
+function announce(text) {
+  if (!voice || text === spoken || !("speechSynthesis" in window)) return;
+  spoken = text;
+  speechSynthesis.cancel();
+  const phrase = new SpeechSynthesisUtterance(text);
+  phrase.lang = "pt-BR";
+  speechSynthesis.speak(phrase);
+}
+
+$("voice").onclick = () => {
+  voice = !voice;
+  $("voice").textContent = voice ? "Voz ligada" : "Voz desligada";
+  $("voice").setAttribute("aria-pressed", String(voice));
+  spoken = "";
+  if (voice) announce($("headline").textContent);
+  else speechSynthesis?.cancel();
+};
 
 for (const [key, name] of Object.entries(METRICS)) {
   $("charts").insertAdjacentHTML(
@@ -137,9 +162,14 @@ function render() {
   }
 
   const top = active[0];
+  drawCore($("core"), frame.metrics, focus, METRICS);
+  document.body.classList.toggle("alarm", Boolean(top));
   document.querySelector(".verdict").classList.toggle("bad", Boolean(top));
   $("headline").textContent = top ? top.main.title : "Tudo dentro do normal";
   $("advice").textContent = top ? `${top.main.explanation} ${top.main.action}` : "Nenhum programa fugindo do costume.";
+
+  // A voz só anuncia o título, e não repete enquanto o problema for o mesmo.
+  if (!timer || top) announce($("headline").textContent);
 
   const list = $("events");
   list.replaceChildren();
@@ -186,6 +216,20 @@ function marks() {
     }),
   );
 }
+
+/** Na demonstração, arrastar sobre qualquer gráfico leva a página inteira para aquele instante. */
+function travel(event) {
+  if (!demo || !(event.buttons & 1)) return;
+  const svg = event.target.closest(".plot")?.querySelector("svg");
+  if (!svg) return;
+  const { left, width } = svg.getBoundingClientRect();
+  pause();
+  index = Math.max(0, Math.min(frames.length - 1, Math.round(((event.clientX - left) / width) * (VISIBLE - 1))));
+  $("scrub").value = index;
+  render();
+}
+$("charts").addEventListener("pointerdown", travel);
+$("charts").addEventListener("pointermove", travel);
 
 function pause() {
   clearInterval(timer);

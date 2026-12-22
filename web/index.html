@@ -13,9 +13,28 @@
     <h1>NEXUS</h1>
     <p id="mode">Carregando...</p>
     <div id="scenarios" role="group" aria-label="Cenário"></div>
+    <button id="voice" type="button" aria-pressed="false">Voz desligada</button>
   </header>
   <p id="status" role="status"></p>
   <main>
+    <section class="hud">
+      <div class="panel alerts">
+        <h2>Avisos</h2>
+        <ol id="events"></ol>
+      </div>
+      <div class="center">
+        <svg id="core" role="img"></svg>
+        <ul class="key">
+          <li>anel externo: processador</li>
+          <li>meio: memória</li>
+          <li>interno: disco</li>
+        </ul>
+      </div>
+      <div class="panel programs">
+        <h2>Quem está consumindo</h2>
+        <table><thead><tr><th scope="col">Programa</th><th scope="col">CPU</th><th scope="col">Memória</th></tr></thead><tbody id="processes"></tbody></table>
+      </div>
+    </section>
     <section class="verdict" aria-live="polite">
       <h2 id="headline"></h2>
       <p id="advice"></p>
@@ -28,13 +47,7 @@
       </div>
       <output id="clock"></output>
     </div>
-    <section id="charts" aria-label="Leituras"></section>
-    <aside>
-      <h2>Avisos</h2>
-      <ol id="events"></ol>
-      <h2>Quem está consumindo</h2>
-      <table><thead><tr><th scope="col">Programa</th><th scope="col">CPU</th><th scope="col">Memória</th></tr></thead><tbody id="processes"></tbody></table>
-    </aside>
+    <section id="charts" aria-label="Histórico"></section>
   </main>
   <script type="module" src="app.js"></script>
 </body>

@@ -1,5 +1,8 @@
 import { setupCare } from "./care.js";
-import { buildCore, drawCore } from "./core.js";
+import { setupApps } from "./apps.js";
+import { setupViews } from "./views.js";
+import { buildCore, drawCore, forgetPick, openTwin } from "./core.js";
+import { attr, buildHud, changed, drawHour, drawHud, drawMachine, drawRuler, startClock } from "./hud.js";
 
 const METRICS = { cpu: "Processador", memoria: "Memória", disco: "Disco" };
 const VISIBLE = 360;
@@ -14,7 +17,32 @@ let step = 10;
 let voice = false;
 let spoken = "";
 
-buildCore($("core"));
+buildCore($("twin"), $("sheet"), $("explode"));
+buildHud($("core"), openTwin);
+startClock($("dial"));
+
+/** Tema de cor escolhido pela pessoa; fica guardado neste navegador. */
+function theme(name) {
+  document.documentElement.dataset.tema = name;
+  for (const b of $("themes").children) b.setAttribute("aria-pressed", String(b.dataset.theme === name));
+}
+for (const button of $("themes").children) {
+  button.onclick = () => {
+    theme(button.dataset.theme);
+    try {
+      localStorage.setItem("nexus-tema", button.dataset.theme);
+    } catch {
+      // sem armazenamento, o tema vale só até fechar a página
+    }
+  };
+}
+theme(document.documentElement.dataset.tema || "azul");
+// O diagnóstico da aba "Cuidar do PC" conta ao gêmeo que peças este computador tem.
+let hardware = {};
+document.addEventListener("nexus:info", (e) => {
+  hardware = e.detail;
+  render();
+});
 
 /** Fala o veredito quando ele muda. Só se a pessoa ligar a voz. */
 function announce(text) {
@@ -28,7 +56,7 @@ function announce(text) {
 
 $("voice").onclick = () => {
   voice = !voice;
-  $("voice").textContent = voice ? "Voz ligada" : "Voz desligada";
+  $("voice").querySelector(".label").textContent = voice ? "Voz ligada" : "Voz desligada";
   $("voice").setAttribute("aria-pressed", String(voice));
   spoken = "";
   if (voice) announce($("headline").textContent);
@@ -40,8 +68,8 @@ for (const [key, name] of Object.entries(METRICS)) {
     "beforeend",
     `<figure id="${key}"><figcaption><h3>${name}</h3><strong></strong><span class="usual"></span></figcaption>
      <div class="plot"><span class="y top">100%</span><span class="y mid">50%</span><span class="y bottom">0%</span>
-     <svg viewBox="0 0 ${VISIBLE - 1} 100" preserveAspectRatio="none" role="img"></svg></div>
-     <div class="times"></div></figure>`,
+     <svg viewBox="0 0 ${VISIBLE - 1} 100" preserveAspectRatio="none" role="img"><path class="heat"/><path class="rule" d="M0 50H${VISIBLE}"/><path class="band"/><path class="value"/><path class="value hot"/></svg></div>
+     <div class="times">${"<span></span>".repeat(5)}</div></figure>`,
   );
 }
 
@@ -63,14 +91,12 @@ function chart(key, shown) {
   const points = shown.map((f) => f.metrics[key]);
   const y = (v) => (98 - v * 0.96).toFixed(2);
 
-  const bands = [];
+  // Só os traços mudam; o desenho do gráfico fica na página.
+  const xy = (i, v) => `${i} ${y(v)}`;
+  let band = "";
   let run = [];
   const flush = () => {
-    if (run.length > 1) {
-      const top = run.map(([i, p]) => `${i},${y(p.high)}`);
-      const bottom = run.map(([i, p]) => `${i},${y(p.low)}`).reverse();
-      bands.push(`<polygon class="band" points="${top.concat(bottom).join(" ")}"/>`);
-    }
+    if (run.length > 1) band += `M${run.map(([i, p]) => xy(i, p.high)).join("L")}L${run.map(([i, p]) => xy(i, p.low)).reverse().join("L")}Z`;
     run = [];
   };
   points.forEach((p, i) => (p.low === null ? flush() : run.push([i, p])));
@@ -84,31 +110,25 @@ function chart(key, shown) {
     if (last && last[1] === i - 1) last[1] = i;
     else spans.push([i, i]);
   });
-  const heat = spans.map(([a, b]) => `<rect class="heat" x="${a}" y="0" width="${Math.max(1, b - a)}" height="100"/>`).join("");
-  const line = (from, to, className) => `<polyline class="${className}" points="${points.slice(from, to + 1).map((p, i) => `${from + i},${y(p.value)}`).join(" ")}"/>`;
+  const line = (from, to) => `M${points.slice(from, to + 1).map((p, i) => xy(from + i, p.value)).join("L")}`;
 
   const svg = figure.querySelector("svg");
-  svg.innerHTML =
-    `${heat}<line class="rule" x1="0" x2="${VISIBLE}" y1="50" y2="50"/>${bands.join("")}` +
-    line(0, points.length - 1, "value") + spans.map(([a, b]) => line(a, b, "value hot")).join("");
+  attr(svg.querySelector(".band"), "d", band);
+  attr(svg.querySelector(".heat"), "d", spans.map(([a, b]) => `M${a} 0H${Math.max(a + 1, b)}V100H${a}Z`).join(""));
+  attr(svg.querySelector(".value"), "d", line(0, points.length - 1));
+  attr(svg.querySelector(".value.hot"), "d", spans.map(([a, b]) => line(a, b)).join(""));
 
   const now = points.at(-1);
   figure.classList.toggle("abnormal", Boolean(now?.abnormal));
-  figure.querySelector("strong").textContent = now ? `${Math.round(now.value)}%` : "";
-  figure.querySelector(".usual").textContent = !now || now.low === null ? "aprendendo o seu normal" : `seu normal: ${Math.round(now.low)} a ${Math.round(now.high)}%`;
+  write(figure.querySelector("strong"), now ? `${Math.round(now.value)}%` : "");
+  write(figure.querySelector(".usual"), !now || now.low === null ? "aprendendo o seu normal" : `seu normal: ${Math.round(now.low)} a ${Math.round(now.high)}%`);
   svg.setAttribute("aria-label", `${METRICS[key]}: ${now ? Math.round(now.value) : 0}%${now?.abnormal ? ", fora do normal" : ""}`);
 
   // Eixo do tempo: a janela inteira sempre representa VISIBLE leituras.
-  const times = figure.querySelector(".times");
-  times.replaceChildren(
-    ...[0, 0.25, 0.5, 0.75, 1].map((share) => {
-      const i = Math.round(share * (VISIBLE - 1));
-      const span = document.createElement("span");
-      span.textContent = clock(shown[0].t + i * step);
-      return span;
-    }),
-  );
+  figure.querySelectorAll(".times span").forEach((span, n) => write(span, clock(shown[0].t + Math.round((n / 4) * (VISIBLE - 1)) * step)));
 }
+
+const write = (node, text) => node.textContent !== text && (node.textContent = text);
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -163,45 +183,76 @@ function render() {
   }
 
   const top = active[0];
-  drawCore($("core"), frame.metrics, focus, METRICS, frame.processes ?? []);
+  const twin = drawCore(frame, active, hardware, { shown, groups, clock });
+  drawHud($("core"), { shown, frame, focus, names: METRICS, window: VISIBLE, twin });
+  drawMachine(frame, hardware);
+  drawHour(shown, METRICS);
+  drawRuler(demo ? frames[0].t : shown[0].t, step, demo ? frames.length : VISIBLE, Boolean(demo));
   document.body.classList.toggle("alarm", Boolean(top));
-  $("temp").hidden = frame.temperatura == null;
-  $("temp").textContent = `temperatura: ${Math.round(frame.temperatura)} °C`;
   document.querySelector(".verdict").classList.toggle("bad", Boolean(top));
-  $("headline").textContent = top ? top.main.title : "Tudo dentro do normal";
-  $("advice").textContent = top ? `${top.main.explanation} ${top.main.action}` : "Nenhum programa fugindo do costume.";
+  write($("headline"), top ? top.main.title : "Tudo dentro do normal");
+  write($("advice"), top ? `${top.main.explanation} ${top.main.action}` : "Nenhum programa fugindo do costume.");
 
   // A voz só anuncia o título, e não repete enquanto o problema for o mesmo.
   if (!timer || top) announce($("headline").textContent);
 
-  const list = $("events");
-  list.replaceChildren();
-  if (groups.length === 0) list.append(el("li", "Nada fora do normal até aqui.", "empty"));
-  for (const g of groups) {
-    const item = el("li", "", g.open ? "open" : "closed");
-    const title = el("h3", "");
-    const jump = el("button", g.main.title, "jump");
-    jump.type = "button";
-    jump.title = "Ver o momento no gráfico";
-    jump.disabled = !demo;
-    jump.onclick = () => jumpTo(g.main.start);
-    title.append(jump);
-    const when = g.open ? `há ${minutes(frame.t - g.parts[0].start)}` : `resolvido, durou ${minutes(g.until - g.parts[0].start)}`;
-    item.append(title, el("time", `${clock(g.parts[0].start)} · ${when}`));
-    // O aviso principal já está explicado no alto da página.
-    if (g !== top) item.append(el("p", g.main.explanation));
-    list.append(item);
-  }
+  drawAlerts(groups, top, frame.t);
+  drawProcesses(frame.processes ?? [], focus === "cpu" ? "cpu" : "memory");
+}
 
-  const rows = [...frame.processes].sort((a, b) => b.cpu + b.memory - (a.cpu + a.memory)).slice(0, 6);
+/** Avisos iguais viram um só, com a contagem. No máximo três na tela. */
+function drawAlerts(groups, top, t) {
+  const same = new Map();
+  for (const g of groups) {
+    const found = same.get(g.main.title);
+    if (found) found.count += 1;
+    else same.set(g.main.title, { g, count: 1 });
+  }
+  const rows = [...same.values()].slice(0, 3).map(({ g, count }) => {
+    const when = g.open ? `há ${minutes(t - g.parts[0].start)}` : `resolvido, durou ${minutes(g.until - g.parts[0].start)}`;
+    return {
+      title: g.main.title,
+      open: g.open,
+      start: g.main.start,
+      when: `${clock(g.parts[0].start)} · ${when}${count > 1 ? ` · ${count} vezes` : ""}`,
+      // O aviso principal já está explicado junto do núcleo.
+      why: g === top ? "" : g.main.explanation,
+    };
+  });
+  const list = $("events");
+  if (!changed(list, JSON.stringify(rows))) return;
+  list.replaceChildren(
+    ...rows.map((row) => {
+      const item = el("li", "", row.open ? "open" : "closed");
+      const title = el("h3", "");
+      const jump = el("button", row.title, "jump");
+      jump.type = "button";
+      jump.title = "Ver o momento no gráfico";
+      jump.disabled = !demo;
+      jump.onclick = () => jumpTo(row.start);
+      title.append(jump);
+      item.append(title, el("time", row.when));
+      if (row.why) item.append(el("p", row.why));
+      return item;
+    }),
+  );
+  if (!rows.length) list.append(el("li", "Nada fora do normal até aqui.", "empty"));
+}
+
+/** Uma barra por programa, da medida que importa agora. */
+function drawProcesses(processes, key) {
+  const rows = [...processes].sort((a, b) => b.cpu + b.memory - (a.cpu + a.memory)).slice(0, 6)
+    .map((p) => [p.name, Math.round(p.cpu), Math.round(p.memory)]);
+  write($("bar-note"), key === "cpu" ? "Barra: uso de processador." : "Barra: uso de memória.");
+  if (!changed($("processes"), JSON.stringify([rows, key]))) return;
   $("processes").replaceChildren(
-    ...rows.map((p) => {
+    ...rows.map(([name, cpu, memory]) => {
       const row = document.createElement("tr");
-      const cpu = el("td", `${Math.round(p.cpu)}%`);
-      const memory = el("td", `${Math.round(p.memory)}%`);
-      cpu.style.setProperty("--share", `${Math.min(100, p.cpu)}%`);
-      memory.style.setProperty("--share", `${Math.min(100, p.memory)}%`);
-      row.append(el("th", p.name), cpu, memory);
+      const head = el("th", name);
+      const bar = document.createElement("i");
+      bar.style.setProperty("--share", `${Math.min(100, key === "cpu" ? cpu : memory)}%`);
+      head.append(bar);
+      row.append(head, el("td", `${cpu}%`), el("td", `${memory}%`));
       return row;
     }),
   );
@@ -253,6 +304,7 @@ function play() {
 
 function choose(name) {
   pause();
+  forgetPick();
   ({ frames, events } = demo[name]);
   index = frames.length - 1;
   $("scrub").max = index;
@@ -268,7 +320,10 @@ async function startDemo() {
   if (!response.ok) throw new Error("demo.json não encontrado; rode: nexus demo");
   demo = await response.json();
   $("mode").textContent = "Demonstração: uma hora simulada";
-  $("controls").hidden = false;
+  $("play").hidden = false;
+  $("scrub").hidden = false;
+  setupApps(true);
+  setupViews(true);
   for (const [name, { title }] of Object.entries(demo)) {
     const button = el("button", title);
     button.type = "button";
@@ -284,7 +339,21 @@ async function startDemo() {
   };
   const wanted = location.hash.slice(1);
   const care = await fetch("care.json");
-  if (care.ok) setupCare(await care.json());
+  if (care.ok) {
+    const example = await care.json();
+    // O computador de exemplo é um só: a hora simulada usa a mesma temperatura de placa do diagnóstico.
+    const temperature = example.info.gpu?.temperature;
+    for (const scenario of Object.values(demo)) for (const frame of scenario.frames) frame.temperatura ??= temperature;
+    // O disco de exemplo também é um só: o mesmo espaço livre que o monitor mostra.
+    const disk = example.info.disks[0];
+    const used = demo.normal.frames.at(-1).metrics.disco.value;
+    disk.percent = used;
+    disk.free_gb = Math.round((disk.total_gb * (100 - used)) / 100);
+    const check = example.checks.find((c) => c.title.startsWith(`Disco ${disk.name}`));
+    if (check) Object.assign(check, { level: "ok", title: `Disco ${disk.name} com ${disk.free_gb} GB livres`, detail: "Há folga para o Windows atualizar." });
+    example.checks.sort((a, b) => (a.level === "ok") - (b.level === "ok"));
+    setupCare(example);
+  }
   choose(wanted in demo ? wanted : "vazamento");
 }
 
@@ -319,6 +388,8 @@ async function startLive() {
   index = frames.length - 1;
   render();
   connect();
+  setupViews(false);
+  setupApps(false);
   setupCare();
   return true;
 }

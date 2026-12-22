@@ -9,7 +9,7 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request, WebSocket, W
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import care, cleanup, organize
+from . import apps, care, cleanup, incidents, network, organize, storage, system
 from .engine import Engine
 from .store import Store
 
@@ -87,6 +87,26 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
 
     guarded = [Depends(from_panel)]
 
+    @app.get("/api/info")
+    def get_info():
+        return system.info()  # leve: não varre pastas
+
+    @app.get("/api/incidents")
+    def get_incidents():
+        return incidents.investigate()
+
+    @app.get("/api/network")
+    def get_network():
+        return network.snapshot()
+
+    @app.get("/api/storage", dependencies=guarded)
+    def get_storage(root: str = ""):
+        # Só a pasta do usuário ou a raiz de um disco: nunca um caminho qualquer.
+        allowed = {"": Path.home()} | {d["name"]: Path(d["name"]) for d in system.disks()}
+        if root not in allowed:
+            raise HTTPException(400, "pasta fora da lista")
+        return storage.xray(allowed[root])
+
     @app.get("/api/care")
     def get_care():
         return care.report()
@@ -102,6 +122,17 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
     @app.post("/api/organize/undo", dependencies=guarded)
     def do_undo():
         return {"restored": organize.undo()}
+
+    @app.get("/api/apps")
+    def get_apps():
+        return apps.installed()
+
+    @app.post("/api/apps/remove", dependencies=guarded)
+    def do_remove(id: str = Body(embed=True)):
+        try:
+            return {"removed": apps.remove(id)}
+        except apps.AppError as error:
+            raise HTTPException(400, str(error)) from error
 
     app.mount("/", StaticFiles(directory=web, html=True), name="web")
     return app

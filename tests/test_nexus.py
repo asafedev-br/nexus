@@ -15,7 +15,7 @@ from nexus.engine import Engine
 from nexus.model import Process, Sample
 from nexus.report import report
 from nexus.server import create_app
-from nexus import care, checkup, cleanup, organize, system
+from nexus import apps, care, checkup, cleanup, incidents, network, organize, storage, system
 from nexus.stats import baseline, trend
 from nexus.store import Store
 
@@ -306,3 +306,116 @@ def test_system_reads_registry_startup_folder_and_gpu(tmp_path, monkeypatch):
     assert system.gpu() is None
     monkeypatch.setattr(system.shutil, "which", lambda _: None)
     assert system.gpu() is None
+
+
+def test_apps_lists_only_catalog_and_removes_only_listed(tmp_path):
+    commands = []
+
+    def fake(command):
+        commands.append(command)
+        return "Microsoft.BingNews\nMicrosoft.WindowsStore\n"
+
+    assert [a["id"] for a in apps.installed(fake)] == ["Microsoft.BingNews"]
+    assert apps.remove("Microsoft.BingNews", fake, tmp_path / "log.json") == "Notícias"
+    assert "Remove-AppxPackage" in commands[-1]
+    before = len(commands)
+    for bad in ("Microsoft.WindowsStore", "x'; Remove-Item C:\\ -Recurse #"):
+        with pytest.raises(apps.AppError):
+            apps.remove(bad, fake, tmp_path / "log.json")
+    assert len(commands) == before
+
+    def broken(_):
+        raise apps.AppError("falhou")
+
+    assert apps.installed(broken) == [] and apps.log_path().name == "aplicativos.json"
+
+
+def test_powershell_reports_failure(monkeypatch):
+    result = types.SimpleNamespace(returncode=1, stderr="acesso negado\nmais", stdout="")
+    monkeypatch.setattr(apps.subprocess, "run", lambda *a, **k: result)
+    with pytest.raises(apps.AppError, match="acesso negado"):
+        apps.powershell("x")
+    result.returncode, result.stdout = 0, "ok"
+    assert apps.powershell("x") == "ok"
+
+
+def test_server_apps_endpoints(tmp_path, monkeypatch):
+    monkeypatch.setattr(apps, "installed", lambda: [{"id": "a"}])
+
+    def remove(package):
+        if package != "a":
+            raise apps.AppError("fora da lista")
+        return "A"
+
+    monkeypatch.setattr(apps, "remove", remove)
+    app = create_app(Collector(), Store(), interval=60, web=tmp_path)
+    mine = {"X-Nexus": "painel"}
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        assert client.get("/api/apps").json() == [{"id": "a"}]
+        assert client.post("/api/apps/remove", json={"id": "a"}).status_code == 403
+        assert client.post("/api/apps/remove", json={"id": "a"}, headers=mine).json() == {"removed": "A"}
+        assert client.post("/api/apps/remove", json={"id": "b"}, headers=mine).status_code == 400
+
+
+def test_server_info_is_the_cheap_reading(tmp_path, monkeypatch):
+    monkeypatch.setattr(system, "info", lambda: {"os": "x"})
+    app = create_app(Collector(), Store(), interval=60, web=tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        assert client.get("/api/info").json() == {"os": "x"}
+
+
+def test_incidents_explains_only_known_events():
+    events = [
+        {"p": "disk", "i": 153, "t": 10}, {"p": "disk", "i": 153, "t": 30},
+        {"p": "storahci", "i": 129, "t": 20},
+        {"p": "Application Hang", "i": 1002, "t": 5, "a": "jogo.exe"},
+        {"p": "Hyper-V", "i": 129, "t": 99},
+    ]
+    result = incidents.investigate(7, lambda _: json.dumps(events))
+    assert [i["level"] for i in result["items"]] == ["problema", "atencao", "atencao"]
+    assert result["items"][1]["count"] == 2 and result["items"][1]["last"] == 30
+    assert result["items"][2]["title"].endswith("jogo.exe")
+    assert incidents.investigate(7, lambda _: "")["items"] == []
+    assert incidents.investigate(7, lambda _: json.dumps(events[0]))["items"][0]["count"] == 1
+    assert incidents.investigate(7, lambda _: "lixo")["available"] is False
+
+
+def test_xray_sums_by_folder_and_stops_on_time(tmp_path):
+    (tmp_path / "videos" / "a").mkdir(parents=True)
+    (tmp_path / "videos" / "a" / "grande.bin").write_bytes(b"x" * 100)
+    (tmp_path / "solto.txt").write_bytes(b"x" * 5)
+    result = storage.xray(tmp_path, top=1)
+    assert result["total"] == 105 and not result["partial"]
+    assert result["folders"] == [{"name": "videos", "bytes": 100}]
+    assert result["files"][0]["path"].endswith("grande.bin")
+    ticks = iter([0, 100, 100])
+    assert storage.xray(tmp_path, clock=lambda: next(ticks))["partial"]
+
+
+def test_network_counts_remote_connections(monkeypatch):
+    link = types.SimpleNamespace
+    totals = iter([link(bytes_recv=0, bytes_sent=0), link(bytes_recv=2000, bytes_sent=500)])
+    monkeypatch.setattr(network.psutil, "net_io_counters", lambda: next(totals))
+    live = network.psutil.CONN_ESTABLISHED
+    conns = [
+        link(status=live, pid=os.getpid(), raddr=link(ip="8.8.8.8")),
+        link(status=live, pid=os.getpid(), raddr=link(ip="127.0.0.1")),
+        link(status="LISTEN", pid=os.getpid(), raddr=()),
+    ]
+    monkeypatch.setattr(network.psutil, "net_connections", lambda kind: conns)
+    result = network.snapshot(wait=0)
+    assert result["down"] == 2000 and result["up"] == 500 and result["programs"][0]["connections"] == 1
+
+
+def test_server_new_readings(tmp_path, monkeypatch):
+    monkeypatch.setattr(incidents, "investigate", lambda: {"items": []})
+    monkeypatch.setattr(network, "snapshot", lambda: {"down": 0})
+    monkeypatch.setattr(storage, "xray", lambda root: {"root": str(root)})
+    app = create_app(Collector(), Store(), interval=60, web=tmp_path)
+    mine = {"X-Nexus": "painel"}
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        assert client.get("/api/incidents").json() == {"items": []}
+        assert client.get("/api/network").json() == {"down": 0}
+        assert client.get("/api/storage").status_code == 403
+        assert client.get("/api/storage", headers=mine).status_code == 200
+        assert client.get("/api/storage?root=C:/Windows", headers=mine).status_code == 400

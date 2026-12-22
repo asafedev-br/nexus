@@ -15,6 +15,18 @@ Monitor de computador que aprende o que é normal na sua máquina e avisa, em po
 - Aponta o programa responsável, e no caso de vazamento, o que mais cresceu.
 - Guarda uma semana de histórico em SQLite e gera um resumo com `nexus relatorio`.
 - Na demonstração, clicar num aviso leva ao momento no gráfico.
+- Desenha o computador em um **gêmeo isométrico** que dá para abrir e desmontar, com a peça em alerta marcada.
+- Três temas de cor: azul, ouro e verde.
+
+## Investigar
+
+- **Por que travou?** lê os registros do Windows dos últimos 7 dias (discos, desligamentos, driver de vídeo, programas que pararam) e diz o que fazer.
+- **Disco** mostra o que mais ocupa espaço. Só leitura, com limite de 20 segundos.
+- **Rede** mostra a velocidade agora e quais programas estão conectados.
+
+## Aplicativos
+
+Lista alguns aplicativos que vêm com o Windows e que dá para remover. Só entra na lista o que está em um catálogo fechado, um por vez, com confirmação e registro. Sistema, segurança, atualizações e drivers ficam de fora.
 
 ## Cuidar do PC
 
@@ -78,8 +90,9 @@ Os cenários são reproduzíveis: o teste exige que o uso normal não gere aviso
 
 - Os limiares foram ajustados nos cenários simulados. No seu computador pode haver aviso a mais ou a menos.
 - A previsão supõe que o ritmo continue; é uma estimativa grosseira.
-- O `psutil` não lê temperatura no Windows nem no macOS, então o painel não mostra temperatura.
+- Só a temperatura da placa de vídeo NVIDIA aparece.
 - Não encerra programas: só avisa.
+- "Por que travou?" e a lista de aplicativos funcionam só no Windows.
 
 ## Licença
 

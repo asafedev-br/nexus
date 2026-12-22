@@ -1,10 +1,13 @@
 // Tela "Cuidar do PC": diagnóstico, limpeza e organização. Nada é alterado sem um clique.
+import { drawSectors } from "./hud.js";
+
 const $ = (id) => document.getElementById(id);
 const GB = 1024 ** 3;
 const size = (bytes) => (bytes >= GB ? `${(bytes / GB).toFixed(1).replace(".", ",")} GB` : `${Math.round(bytes / 1024 ** 2)} MB`);
 
 let data = null;
 let demo = false;
+let selected = -1;
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -48,59 +51,56 @@ function confirmable(button, question, action) {
   };
 }
 
-/** Um arco por pendência; clicar leva até ela. Sem pendências, o anel fecha em ciano. */
-function ring(pending) {
-  const NS = "http://www.w3.org/2000/svg";
-  const make = (name, attrs) => {
-    const node = document.createElementNS(NS, name);
-    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-    return node;
-  };
-  const step = 360 / Math.max(1, pending.length);
-  const gap = pending.length > 1 ? 6 : 0;
-  const arcs = pending.map((check, i) => {
-    const arc = make("circle", { r: 56, pathLength: 360, "stroke-dasharray": `${step - gap} ${360 - step + gap}`, transform: `rotate(${-90 + i * step})`, tabindex: 0, role: "button", "aria-label": check.title, class: check.level });
-    const title = make("title", {});
-    title.textContent = check.title;
-    arc.append(title);
-    const go = () => {
-      const target = $("checks").children[i];
-      target.scrollIntoView({ block: "center", behavior: "smooth" });
-      target.classList.remove("flash");
-      void target.offsetWidth; // reinicia a animação
-      target.classList.add("flash");
-    };
-    arc.onclick = go;
-    arc.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go());
-    return arc;
-  });
-  const count = make("text", { y: 12 });
-  count.textContent = pending.length || "ok";
-  $("ring").replaceChildren(...(arcs.length ? arcs : [make("circle", { r: 56, class: "ok" })]), count);
+/** Destaca o ponto escolhido no núcleo e na lista. */
+function pick(i) {
+  selected = i;
+  draw();
+  const target = $("checks").children[i];
+  target.scrollIntoView({ block: "nearest" });
+  target.classList.remove("flash");
+  void target.offsetWidth; // reinicia a animação
+  target.classList.add("flash");
 }
+
+function draw() {
+  const pending = data.checks.filter((c) => c.level !== "ok").length;
+  drawSectors($("ring"), data.checks.map((c) => ({ title: c.title, level: c.level })), {
+    count: pending || "ok",
+    caption: pending === 1 ? "pede atenção" : pending ? "pedem atenção" : "tudo em ordem",
+    selected,
+    onPick: pick,
+  });
+  [...$("checks").children].forEach((item, i) => item.classList.toggle("sel", i === selected));
+}
+
+const tellTwin = () => document.dispatchEvent(new CustomEvent("nexus:info", { detail: data.info }));
 
 function render() {
   const { info, checks, junk, moves } = data;
-  const open = checks.filter((c) => c.level !== "ok"); // já vêm antes dos itens em ordem
-  const pending = open.length;
-  ring(open);
+  tellTwin();
+  const pending = checks.filter((c) => c.level !== "ok").length;
   $("care-headline").textContent = pending === 0 ? "Seu computador está em ordem" : pending === 1 ? "1 ponto pede atenção" : `${pending} pontos pedem atenção`;
   $("checks").replaceChildren(
-    ...checks.map((c) => {
+    ...checks.map((c, i) => {
       const item = el("li", undefined, c.level);
-      item.append(el("h3", c.title), el("p", c.detail));
+      const head = el("h3");
+      const number = el("button", String(i + 1), "number");
+      number.type = "button";
+      number.setAttribute("aria-label", `Destacar: ${c.title}`);
+      number.onclick = () => pick(i);
+      head.append(number, el("span", c.title));
+      item.append(head, el("p", matchMedia("(min-width: 701px)").matches ? c.detail.replace("abaixo", "ao lado") : c.detail));
       return item;
     }),
   );
+  draw();
 
+  // Disco, temperatura e tempo ligado já são pontos da lista: aqui ficam só as peças.
   const specs = [
     ["Sistema", info.os],
     ["Processador", `${info.cpu} (${info.cores} núcleos, ${info.threads} linhas)`],
     ["Memória", `${info.memory_gb} GB`],
     ["Placa de vídeo", info.gpu ? `${info.gpu.name}, ${info.gpu.memory_gb} GB` : "não identificada"],
-    ["Temperatura", info.gpu ? `${Math.round(info.gpu.temperature)} °C na placa de vídeo` : "sem sensor disponível"],
-    ...info.disks.map((d) => [`Disco ${d.name}`, `${Math.round(d.free_gb)} GB livres de ${d.total_gb} GB`]),
-    ["Ligado há", info.uptime_hours >= 48 ? `${Math.round(info.uptime_hours / 24)} dias` : `${Math.round(info.uptime_hours)} horas`],
   ];
   $("specs").replaceChildren(...specs.flatMap(([k, v]) => [el("dt", k), el("dd", v)]));
   $("startup").replaceChildren(...info.startup.map((name) => el("li", name)));
@@ -126,7 +126,7 @@ function render() {
   $("moves").replaceChildren(
     ...[...groups].map(([group, names]) => {
       const box = el("details");
-      const head = el("summary", group);
+      const head = el("summary", group === "Videos" ? "Vídeos" : group);
       head.append(el("strong", String(names.length)));
       const list = el("ul");
       list.append(...names.slice(0, 40).map((n) => el("li", n)));
@@ -159,6 +159,7 @@ export async function load() {
 export function setupCare(example) {
   demo = Boolean(example);
   if (demo) data = example;
+  if (demo) tellTwin();
   $("demo-note").hidden = !demo;
 
   confirmable($("clean"), "Clique de novo para apagar", async () => {
@@ -172,16 +173,30 @@ export function setupCare(example) {
     await load();
   };
 
-  for (const tab of document.querySelectorAll("#tabs button")) {
+  // Ao vivo, lê uma vez o que este computador tem, para o HUD mostrar discos e tempo ligado.
+  if (!demo) fetch("api/info").then((r) => (r.ok ? r.json() : null)).then((info) => {
+    if (!info || data) return;
+    data = { info };
+    tellTwin();
+  }).catch(() => {});
+
+  const tabs = document.querySelectorAll("#tabs [data-view]");
+  // Cada tela tem um endereço; "disco" sozinho já é o nome de um cenário da demonstração.
+  const hashes = { care: "cuidar", incidents: "travou", storage: "raio-x", network: "rede", apps: "aplicativos" };
+  for (const tab of tabs) {
     tab.onclick = () => {
-      const care = tab.dataset.view === "care";
-      $("care").hidden = !care;
-      $("monitor").hidden = care;
-      $("scenarios").classList.toggle("away", care);
-      for (const other of document.querySelectorAll("#tabs button")) other.setAttribute("aria-pressed", String(other === tab));
-      history.replaceState(null, "", care ? "#cuidar" : "#");
-      if (care) load();
+      const view = tab.dataset.view;
+      for (const other of tabs) {
+        $(other.dataset.view).hidden = other !== tab;
+        other.setAttribute("aria-pressed", String(other === tab));
+      }
+      $("scenarios").classList.toggle("away", view !== "monitor");
+      history.replaceState(null, "", hashes[view] ? `#${hashes[view]}` : "#");
+      window.scrollTo(0, 0);
+      if (view === "care") load();
+      document.dispatchEvent(new CustomEvent("nexus:view", { detail: view }));
     };
   }
-  if (location.hash === "#cuidar") document.querySelector('#tabs [data-view="care"]').click();
+  const wanted = Object.keys(hashes).find((view) => location.hash === `#${hashes[view]}`);
+  if (wanted) document.querySelector(`#tabs [data-view="${wanted}"]`).click();
 }

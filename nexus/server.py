@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -20,17 +21,23 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
     clients: set[asyncio.Queue] = set()
     history: list[dict] = []
 
+    async def step():
+        sample = await asyncio.to_thread(collector.sample)
+        before = list(engine.open.values())
+        frame = engine.push(sample)
+        # Grava os abertos e os que acabaram de fechar.
+        store.save(sample, before + [e for e in engine.open.values() if e not in before])
+        history.append(frame)
+        del history[:-360]
+        for queue in clients:
+            queue.put_nowait(frame)
+
     async def loop():
         while True:
-            sample = await asyncio.to_thread(collector.sample)
-            before = list(engine.open.values())
-            frame = engine.push(sample)
-            # Grava os abertos e os que acabaram de fechar.
-            store.save(sample, before + [e for e in engine.open.values() if e not in before])
-            history.append(frame)
-            del history[:-360]
-            for queue in clients:
-                queue.put_nowait(frame)
+            try:
+                await step()
+            except Exception:  # um erro de leitura ou de disco não pode parar o monitor
+                logging.getLogger("nexus").exception("falha ao coletar; tentando de novo")
             await asyncio.sleep(interval)
 
     @contextlib.asynccontextmanager

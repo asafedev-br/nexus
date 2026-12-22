@@ -3,11 +3,11 @@
 from collections import deque
 from dataclasses import asdict
 
-from .detector import RULES, TREND_WINDOW, Detector
+from .detector import RULES, TREND_STEP, TREND_WINDOW, Detector
 from .diagnose import diagnose
 from .model import METRICS, Event, Sample
 
-PATIENCE = 15  # amostras
+PATIENCE = 150  # segundos
 
 
 class Engine:
@@ -16,11 +16,12 @@ class Engine:
         self.open: dict[tuple[str, str], Event] = {}
         self.events: list[Event] = []
         self.past: deque = deque(maxlen=TREND_WINDOW)  # programas de 15 min atrás
-        self.quiet: dict[tuple[str, str], int] = {}
+        self.seen: dict[tuple[str, str], float] = {}  # último sinal de cada episódio
 
     def push(self, sample: Sample) -> dict:
         frame: dict = {"t": sample.t, "temperatura": sample.temperatura, "metrics": {}}
-        self.past.append(sample.processes)
+        if not self.past or sample.t - self.past[-1][0] >= TREND_STEP:
+            self.past.append((sample.t, sample.processes))
         for metric, detector in self.detectors.items():
             value = getattr(sample, metric)
             verdict = detector.push(sample.t, value)
@@ -39,14 +40,15 @@ class Engine:
     def _track(self, key, kind, sample, verdict):
         current = self.open.get(key)
         # A previsão oscila com o ruído: só fecha depois de um tempo sem sinal.
-        self.quiet[key] = 0 if kind else self.quiet.get(key, 0) + 1
+        if kind:
+            self.seen[key] = sample.t
         if kind is None:
-            if current and (key[1] != "tendencia" or self.quiet[key] >= PATIENCE):
+            if current and (key[1] != "tendencia" or sample.t - self.seen[key] >= PATIENCE):
                 current.end = sample.t
                 del self.open[key]
         elif current is None or (kind == "limite" and current.kind != "limite"):
             if current:
                 current.end = sample.t
-            event = diagnose(key[0], kind, sample, verdict.expected, verdict.seconds_to_full, self.past[0])
+            event = diagnose(key[0], kind, sample, verdict.expected, verdict.seconds_to_full, self.past[0][1])
             self.open[key] = event
             self.events.append(event)

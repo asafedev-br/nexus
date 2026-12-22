@@ -10,6 +10,7 @@ from nexus.detector import RULES, Detector
 from nexus.diagnose import culprit, diagnose, duration
 from nexus.engine import Engine
 from nexus.model import Process, Sample
+from nexus.report import report
 from nexus.server import create_app
 from nexus.stats import baseline, trend
 from nexus.store import Store
@@ -96,6 +97,38 @@ def test_reopening_closes_old_episodes(tmp_path):
     store.save(Sample(50, 1, 1, 99), [diagnose("disco", "limite", Sample(10, 1, 1, 99), None)])
     store.db.close()
     assert Store(path).events()[0]["end"] == 50
+
+
+def test_trend_window_is_measured_in_time_not_samples():
+    """Ao vivo as leituras chegam a cada 2 s; um disco enchendo devagar precisa ser visto."""
+    engine = Engine()
+    for i in range(600):
+        engine.push(Sample(i * 2, 10, 40, 60 + i * 0.02))
+    assert any(e.metric == "disco" and e.kind == "tendencia" for e in engine.events)
+
+
+def test_report_summarizes_history():
+    store = Store()
+    assert "Nenhuma" in report(store, 0)
+    store.save(Sample(100, 10, 20, 30), [diagnose("disco", "limite", Sample(100, 1, 1, 99), None)])
+    text = report(store, 0)
+    assert "média 10%" in text and "Avisos: 1" in text and "Disco no limite" in text
+
+
+def test_a_failed_reading_does_not_stop_the_monitor(tmp_path):
+    class Flaky(Fake):
+        calls = 0
+
+        def sample(self):
+            Flaky.calls += 1
+            if Flaky.calls == 1:
+                raise OSError("disco sumiu")
+            return super().sample()
+
+    (tmp_path / "index.html").write_text("ok")
+    with TestClient(create_app(Flaky(), Store(), interval=0.01, web=tmp_path), base_url="http://127.0.0.1") as client:
+        time.sleep(0.2)
+        assert client.get("/api/history").json()["frames"]
 
 
 def test_demo_file(tmp_path):

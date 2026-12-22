@@ -32,6 +32,7 @@ pip install -e .
 ```bash
 nexus              # painel em http://127.0.0.1:8765
 nexus terminal     # só os avisos, no terminal
+nexus relatorio    # resumo das últimas 24 h (--horas 72 para mais)
 nexus demo         # gera os dados da demonstração
 ```
 
@@ -46,7 +47,7 @@ Tudo fica no seu computador. O painel atende só em `127.0.0.1` e recusa pedidos
 1. **Coleta** (`collector.py`): o `psutil` lê o sistema a cada 2 segundos.
 2. **Normal** (`stats.py`): mediana das últimas 60 leituras e desvio absoluto mediano (MAD). Média e desvio padrão seriam puxados pelo próprio pico que se quer achar.
 3. **Detecção** (`detector.py`): um episódio abre depois de 5 leituras seguidas fora da faixa e fecha depois de 5 dentro. Enquanto está aberto, o normal não aprende com ele; se durar demais, vira o novo costume.
-4. **Tendência**: inclinação de Theil-Sen (mediana das inclinações entre pares de pontos), que um salto isolado não distorce.
+4. **Tendência**: olha os últimos 15 minutos. Inclinação de Theil-Sen (mediana das inclinações entre pares de pontos), que um salto isolado não distorce.
 5. **Diagnóstico** (`diagnose.py`): regras que viram o episódio em texto e próximo passo.
 
 A demonstração não reimplementa nada em JavaScript: ela mostra a saída do próprio motor em Python, gerada na publicação.

@@ -9,7 +9,7 @@ KEEP = 7 * 24 * 3600  # uma semana
 
 
 class Store:
-    def __init__(self, path: str | Path = ":memory:"):
+    def __init__(self, path: str | Path = ":memory:", readonly: bool = False):
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.executescript(
             "CREATE TABLE IF NOT EXISTS samples(t REAL PRIMARY KEY, cpu REAL, memoria REAL, disco REAL);"
@@ -17,6 +17,8 @@ class Store:
             " explanation TEXT, action TEXT, PRIMARY KEY(metric, kind, start));"
         )
         # Episódios que ficaram abertos numa execução anterior terminam na última leitura dela.
+        if readonly:
+            return
         with self.db:
             self.db.execute("UPDATE events SET end = MAX(start, COALESCE((SELECT MAX(t) FROM samples), start)) WHERE end IS NULL")
 

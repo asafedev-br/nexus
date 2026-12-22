@@ -10,6 +10,9 @@ def main():
     serve.add_argument("--porta", type=int, default=8765)
     serve.add_argument("--banco", default="nexus.db")
     commands.add_parser("terminal", help="mostra os avisos no terminal")
+    summary = commands.add_parser("relatorio", help="resume o histórico gravado")
+    summary.add_argument("--horas", type=float, default=24)
+    summary.add_argument("--banco", default="nexus.db")
     demo = commands.add_parser("demo", help="gera os dados da demonstração")
     demo.add_argument("--saida", type=Path, default=Path("web/demo.json"))
     args = parser.parse_args()
@@ -19,6 +22,15 @@ def main():
 
         write(args.saida)
         print(f"Demonstração gravada em {args.saida}")
+        return
+
+    if args.command == "relatorio":
+        if not Path(args.banco).exists():
+            parser.error(f"não achei {args.banco}; rode o painel primeiro")
+        from .report import report
+        from .store import Store
+
+        print(report(Store(args.banco, readonly=True), time.time() - args.horas * 3600))
         return
 
     from .collector import Collector

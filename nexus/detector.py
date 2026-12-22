@@ -24,6 +24,7 @@ WARMUP = 20  # antes disso não há normal para comparar
 CONFIRM = 5  # amostras seguidas para abrir ou fechar um episódio
 THRESHOLD = 4.0  # desvios robustos
 TREND_WINDOW = 90
+TREND_STEP = 10.0  # segundos entre pontos da tendência: a janela cobre 15 minutos
 MIN_RISE = 4.0  # pontos que a série precisa subir para a tendência valer
 
 
@@ -76,7 +77,8 @@ class Detector:
         if not kind or self.age > 10 * WINDOW:
             self.normal.append(value)
 
-        self.recent.append((t, value))
+        if not self.recent or t - self.recent[-1][0] >= TREND_STEP:
+            self.recent.append((t, value))
         return Verdict(expected, low, high, self.active, self._forecast(value))
 
     def _forecast(self, value: float) -> float | None:

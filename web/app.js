@@ -18,7 +18,11 @@ for (const [key, name] of Object.entries(METRICS)) {
 }
 
 const clock = (t) => {
-  if (!demo) return new Date(t * 1000).toLocaleTimeString("pt-BR");
+  if (!demo) {
+    const date = new Date(t * 1000);
+    const today = date.toDateString() === new Date().toDateString();
+    return today ? date.toLocaleTimeString("pt-BR") : date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  }
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 };
 

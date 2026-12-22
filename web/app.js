@@ -78,7 +78,20 @@ function render() {
   for (const e of past) {
     const open = e.end === null || e.end > frame.t;
     const item = el("li", "", open ? "open" : "closed");
-    item.append(el("h3", e.title), el("time", open ? `desde ${clock(e.start)}` : `${clock(e.start)} a ${clock(e.end)}`), el("p", e.explanation), el("p", e.action, "action"));
+    const title = el("h3", "");
+    const jump = el("button", e.title, "jump");
+    jump.type = "button";
+    jump.title = "Ver o momento no gráfico";
+    jump.disabled = !demo;
+    jump.onclick = () => {
+      pause();
+      // Um pouco depois do começo, para o episódio já aparecer.
+      index = Math.min(frames.length - 1, frames.findIndex((f) => f.t >= e.start) + 12);
+      $("scrub").value = index;
+      render();
+    };
+    title.append(jump);
+    item.append(title, el("time", open ? `desde ${clock(e.start)}` : `${clock(e.start)} a ${clock(e.end)}`), el("p", e.explanation), el("p", e.action, "action"));
     list.append(item);
   }
 

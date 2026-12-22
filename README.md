@@ -13,7 +13,8 @@ Monitor de computador que aprende o que é normal na sua máquina e avisa, em po
 - Ignora picos curtos, que todo computador tem.
 - Prevê quando memória ou disco vão encher.
 - Aponta o programa responsável, e no caso de vazamento, o que mais cresceu.
-- Guarda uma semana de histórico em SQLite.
+- Guarda uma semana de histórico em SQLite e gera um resumo com `nexus relatorio`.
+- Na demonstração, clicar num aviso leva ao momento no gráfico.
 
 ## Instalação
 

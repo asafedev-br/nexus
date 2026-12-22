@@ -1,3 +1,5 @@
+import sys
+import types
 import os
 import json
 import time
@@ -261,3 +263,46 @@ def test_server_refuses_file_actions_from_other_sites(tmp_path, monkeypatch):
         assert client.post("/api/cleanup", json={"ids": ["usuario"]}, headers=mine).status_code == 200
         assert client.post("/api/organize", headers=mine).json() == {"moved": 3}
         assert client.post("/api/organize/undo", headers=mine).json() == {"restored": 3}
+
+
+def test_system_reads_registry_startup_folder_and_gpu(tmp_path, monkeypatch):
+    """Registro e placa de mentira, para valer também no Linux do CI."""
+
+    class Key:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    fake = types.SimpleNamespace(
+        HKEY_CURRENT_USER=1,
+        HKEY_LOCAL_MACHINE=2,
+        OpenKey=lambda hive, path: Key(),
+        QueryInfoKey=lambda key: (0, 1, 0),
+        EnumValue=lambda key, i: ("Chat", "", 1),
+        QueryValueEx=lambda key, name: ("Processador X  ", 1),
+    )
+    monkeypatch.setitem(sys.modules, "winreg", fake)
+    folder = tmp_path / r"Microsoft\Windows\Start Menu\Programs\Startup"
+    folder.mkdir(parents=True)
+    (folder / "Nuvem.lnk").write_bytes(b"")
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    assert system.startup() == ["Chat", "Nuvem"] and system.cpu_name() == "Processador X"
+
+    def missing(*_):
+        raise OSError
+
+    fake.OpenKey = missing
+    assert system.startup() == ["Nuvem"] and system.cpu_name()
+    monkeypatch.setitem(sys.modules, "winreg", None)  # como num sistema sem registro
+    assert system.startup() == [] and system.cpu_name()
+
+    monkeypatch.setattr(system.shutil, "which", lambda _: "nvidia-smi")
+    output = types.SimpleNamespace(stdout="Placa, 51, 8192, 1.0\n")
+    monkeypatch.setattr(system.subprocess, "run", lambda *a, **k: output)
+    assert system.gpu() == {"name": "Placa", "temperature": 51.0, "memory_gb": 8, "driver": "1.0"}
+    output.stdout = ""
+    assert system.gpu() is None
+    monkeypatch.setattr(system.shutil, "which", lambda _: None)
+    assert system.gpu() is None

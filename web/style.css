@@ -348,7 +348,7 @@ dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; m
 dt { color: var(--texto2); }
 dd { margin: 0; overflow-wrap: anywhere; }
 .panel h3 { font: 600 13px Sora, sans-serif; margin-bottom: 6px; }
-#startup { margin: 0; padding-left: 18px; font-size: 13px; columns: 2; }
+#startup { margin: 0; padding-left: 18px; font-size: 13px; columns: 2; overflow-wrap: anywhere; }
 #checks li.flash { animation: flash 1.2s ease-out; }
 @keyframes flash { from { background: var(--alerta-placa); } }
 #events .closed { opacity: .7; }

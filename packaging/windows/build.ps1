@@ -22,7 +22,7 @@ Copy-Item "$root\web" $web -Recurse
 Remove-Item "$web\demo.json", "$web\care.json", "$web\health.json" -ErrorAction SilentlyContinue
 
 $common = @(
-    "-m", "PyInstaller", "--noconfirm", "--clean", "--name", "NEXUS", "--console",
+    "-m", "PyInstaller", "--noconfirm", "--clean", "--name", "NEXUS", "--windowed", "--icon", "$PSScriptRoot\nexus.ico",
     "--add-data", "$web;web",
     "--collect-submodules", "uvicorn", "--collect-submodules", "websockets",
     "--specpath", "$root\build", "--paths", $root

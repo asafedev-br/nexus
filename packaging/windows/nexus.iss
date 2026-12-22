@@ -1,6 +1,6 @@
 ; Instalador do NEXUS. Gerado por build.ps1, que passa a versão com /DVersion.
 #ifndef Version
-  #define Version "1.0.0"
+  #define Version "1.1.0"
 #endif
 
 [Setup]
@@ -15,6 +15,9 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 LicenseFile=..\..\LICENSE
+SetupIconFile=nexus.ico
+CloseApplications=yes
+AppMutex=NexusMonitorApp
 OutputDir=..\..\dist
 OutputBaseFilename=NEXUS-{#Version}-instalador
 UninstallDisplayIcon={app}\NEXUS.exe

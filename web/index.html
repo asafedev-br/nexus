@@ -5,29 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NEXUS: avisa antes de travar</title>
   <meta name="description" content="Monitor de computador que aprende o normal e explica o que saiu dele.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 11h4l2-7 2 9 2-6h4' fill='none' stroke='%23103f3a' stroke-width='1.8'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 11h4l2-7 2 9 2-6h4' fill='none' stroke='%232f8f7d' stroke-width='1.8'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <h1>NEXUS</h1>
     <p id="mode">Carregando...</p>
-  </header>
-  <div id="controls" hidden>
     <div id="scenarios" role="group" aria-label="Cenário"></div>
-    <div class="player">
-      <button id="play" type="button">Reproduzir</button>
-      <label class="scrub"><span class="sr">Momento da hora simulada</span><input id="scrub" type="range" min="0" value="0"></label>
-      <output id="clock"></output>
-    </div>
-  </div>
+  </header>
   <p id="status" role="status"></p>
   <main>
+    <section class="verdict" aria-live="polite">
+      <h2 id="headline"></h2>
+      <p id="advice"></p>
+    </section>
+    <div id="controls" hidden>
+      <button id="play" type="button">Reproduzir</button>
+      <div class="timeline">
+        <div id="marks" aria-hidden="true"></div>
+        <label><span class="sr">Momento da hora simulada</span><input id="scrub" type="range" min="0" value="0"></label>
+      </div>
+      <output id="clock"></output>
+    </div>
     <section id="charts" aria-label="Leituras"></section>
     <aside>
       <h2>Avisos</h2>
       <ol id="events"></ol>
-      <h2>Programas que mais consomem</h2>
+      <h2>Quem está consumindo</h2>
       <table><thead><tr><th scope="col">Programa</th><th scope="col">CPU</th><th scope="col">Memória</th></tr></thead><tbody id="processes"></tbody></table>
     </aside>
   </main>

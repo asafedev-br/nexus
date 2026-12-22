@@ -10,7 +10,7 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request, WebSocket, W
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import apps, care, cleanup, fakedrive, health, incidents, journal, network, organize, startup, storage, system, toolbox
+from . import apps, care, cleanup, fakedrive, health, incidents, journal, network, organize, startup, storage, system, toolbox, update_center
 from .engine import Engine
 from .store import Store
 
@@ -67,6 +67,13 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
     app = FastAPI(title="NEXUS", lifespan=lifespan)
     # Os nomes de processos são privados: só atende pelo endereço local.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(LOCAL))
+
+    @app.middleware("http")
+    async def revalidate(request, call_next):
+        # Depois de atualizar, a janela não pode mostrar a tela antiga guardada em cache.
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
     @app.get("/api/history")
     def get_history():
@@ -157,6 +164,25 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
         except toolbox.ToolError as error:
             raise HTTPException(400, str(error)) from error
         return {"actions": toolbox.ACTIONS[tool], **box.state(tool)}
+
+    @app.get("/api/update")
+    def get_update():
+        return {**update_center.CENTER.state(), "news": update_center.news()}
+
+    @app.post("/api/update", dependencies=guarded)
+    def do_update():
+        if drive_test.state.get("running") or any(state.get("running") for state in box.states.values()):
+            raise HTTPException(400, "espere a tarefa em andamento terminar")
+        try:
+            update_center.CENTER.apply_now()
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        return update_center.CENTER.state()
+
+    @app.post("/api/news/seen", dependencies=guarded)
+    def seen_news():
+        update_center.dismiss()
+        return {}
 
     drive_test = fakedrive.Job()
 

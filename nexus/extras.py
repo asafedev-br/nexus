@@ -147,7 +147,7 @@ def boot_times(run=winrun.elevated) -> list[dict]:
         when, _, ms = line.partition("|")
         if ms.strip().isdigit():
             seconds = round(int(ms) / 1000)
-            rows.append(row(f"{seconds} segundos", f"Ligado em {when}", "Lento" if seconds > 90 else "", "bad" if seconds > 90 else ""))
+            rows.append(row(f"{seconds} segundos", f"Ligado em {when}", "Lento" if seconds > 90 else "", "bad" if seconds > 90 else "", value=seconds, when=when))
     return rows
 
 

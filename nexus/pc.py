@@ -64,7 +64,8 @@ def disk_health(run=winrun.powershell) -> list[dict]:
         if d.get("hours"):
             extra.append(f"{d['hours']} horas ligado")
         ok = d.get("health") == "Healthy"
-        rows.append(row(d.get("name", "Disco"), ", ".join(e for e in extra if e), "Saudável" if ok else "Atenção", "ok" if ok else "bad"))
+        life = None if d.get("wear") is None else max(0, 100 - d["wear"])
+        rows.append(row(d.get("name", "Disco"), ", ".join(e for e in extra if e), "Saudável" if ok else "Atenção", "ok" if ok else "bad", life=life, temp=d.get("temp")))
     return rows
 
 
@@ -73,7 +74,8 @@ def volumes(run=winrun.powershell) -> list[dict]:
 $d = Get-Partition -DriveLetter $_.DriveLetter -ErrorAction SilentlyContinue | Get-Disk | Get-PhysicalDisk -ErrorAction SilentlyContinue
 [pscustomobject]@{letter=[string]$_.DriveLetter; size=$_.Size; free=$_.SizeRemaining; type=[string]$d.MediaType} }""", run)
     return [row(f"Disco {v['letter']}:", f"{v.get('type') or 'tipo desconhecido'}, {round(v.get('free', 0) / GB)} GB livres de {round(v.get('size', 0) / GB)} GB",
-                "TRIM" if v.get("type") == "SSD" else "Desfragmentar" if v.get("type") == "HDD" else "Otimizar", id=v["letter"]) for v in found]
+                "TRIM" if v.get("type") == "SSD" else "Desfragmentar" if v.get("type") == "HDD" else "Otimizar", id=v["letter"],
+                used=round(100 - 100 * v.get("free", 0) / v["size"]) if v.get("size") else 0) for v in found]
 
 
 def optimize(letters: list[str], run=winrun.elevated) -> str:
@@ -103,7 +105,7 @@ def parse_battery(xml: str) -> list[dict]:
         health = min(100, round(100 * full / design))
         level = "ok" if health >= 80 else "info" if health >= 60 else "bad"
         advice = "Saudável." if health >= 80 else "Já perdeu capacidade." if health >= 60 else "Vale pensar em trocar."
-        rows.append(row(f"Bateria {number}", f"Guarda {full} mWh de {design} mWh originais. {advice}" + (f" {cycles} ciclos." if cycles else ""), f"{health}%", level))
+        rows.append(row(f"Bateria {number}", f"Guarda {full} mWh de {design} mWh originais. {advice}" + (f" {cycles} ciclos." if cycles else ""), f"{health}%", level, value=health))
     return rows
 
 

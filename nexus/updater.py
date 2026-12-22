@@ -8,6 +8,7 @@ publicado na release.
 import hashlib
 import json
 import logging
+import os
 import subprocess
 import sys
 import urllib.request
@@ -75,9 +76,12 @@ def download(folder: Path, installed: str, get=fetch) -> tuple[Path, str] | None
     return installer, digest
 
 
-def install(installer: Path, digest: str, start=subprocess.Popen) -> None:
+def install(installer: Path, digest: str, start=subprocess.Popen, restart: bool = False) -> None:
     # Confere de novo: o arquivo ficou no disco enquanto a janela estava aberta.
     if hashlib.sha256(installer.read_bytes()).hexdigest() != digest:
         log.warning("atualização descartada: o instalador mudou depois de baixado")
         return
-    start([str(installer), *SILENT, f"/LOG={installer.with_suffix('.log')}"])
+    extra = ["/REINICIAR=1"] if restart else []  # o instalador reabre o NEXUS no fim
+    # Sem isto o NEXUS reaberto herdaria a pasta temporária do que acabou de fechar.
+    env = {**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+    start([str(installer), *SILENT, *extra, f"/LOG={installer.with_suffix('.log')}"], env=env)

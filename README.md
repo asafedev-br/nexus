@@ -51,6 +51,8 @@ A temperatura do processador não aparece no Windows: o sistema não a expõe se
 
 ## Ferramentas
 
+As ferramentas desenham o resultado em medidores e gráficos, e o Benchmark inclui um teste da placa de vídeo: uma cena 3D calculada na hora por 8 segundos, com nota.
+
 Sete áreas na barra de baixo, com busca por Ctrl+F.
 
 - **Cuidar:** corrigir tudo, nota de saúde e limpeza, mais de 40 ajustes do Windows com desfazer e perfis, arquivos duplicados.
@@ -80,7 +82,7 @@ Prontas para baixar na [página de releases](https://github.com/asafedev-br/nexu
 - **Portátil** (`dist/NEXUS-<versão>-portatil.exe`): um arquivo, abre direto.
 - **Instalador** (`dist/NEXUS-<versão>-instalador.exe`): instala para o usuário atual, cria atalho no Iniciar e pode ser desinstalado.
 
-As duas abrem o NEXUS em uma janela própria, sem terminal nem navegador, e guardam o histórico em `~/.nexus`. Fechar a janela encerra o NEXUS. A janela usa o Microsoft Edge WebView2, que já vem no Windows 11. A versão instalada se atualiza sozinha: ao abrir, ela pergunta ao GitHub se há versão nova, confere o arquivo baixado e instala quando você fecha a janela. Nada sobre o seu computador é enviado. A portátil não se atualiza. Como os executáveis não são assinados, o Windows pode avisar que o editor é desconhecido.
+As duas abrem o NEXUS em uma janela própria, sem terminal nem navegador, e guardam o histórico em `~/.nexus`. Fechar a janela encerra o NEXUS. A janela usa o Microsoft Edge WebView2, que já vem no Windows 11. A versão instalada se atualiza sozinha: ao abrir, ela pergunta ao GitHub se há versão nova, confere o arquivo baixado e instala quando você fecha a janela. Se preferir na hora, o aviso embaixo do painel tem o botão **Atualizar agora**: o NEXUS fecha, instala, abre de novo e mostra o que mudou. Nada sobre o seu computador é enviado. A portátil não se atualiza. Como os executáveis não são assinados, o Windows pode avisar que o editor é desconhecido.
 
 ## Uso
 

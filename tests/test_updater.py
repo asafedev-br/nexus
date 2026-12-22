@@ -1,3 +1,4 @@
+import pytest
 import hashlib
 import json
 import threading
@@ -41,12 +42,13 @@ def test_so_a_copia_instalada_se_atualiza(tmp_path):
 
 def test_instala_em_silencio(tmp_path):
     calls, exe = [], tmp_path / "a.exe"
+    start = lambda command, **_: calls.append(command)
     exe.write_bytes(b"novo")
     digest = hashlib.sha256(b"novo").hexdigest()
-    updater.install(exe, digest, calls.append)
+    updater.install(exe, digest, start)
     assert calls == [[str(exe), *updater.SILENT, f"/LOG={tmp_path / 'a.log'}"]]
     exe.write_bytes(b"trocado")
-    updater.install(exe, digest, calls.append)
+    updater.install(exe, digest, start)
     assert len(calls) == 1
 
 
@@ -68,3 +70,38 @@ def test_instala_depois_que_a_janela_fecha(tmp_path, monkeypatch):
     monkeypatch.setattr(desktop, "run", window)
     desktop.main()
     assert events == ["fechou", "soltou", "instalou"]
+
+
+def test_center_announces_installs_and_tells_what_is_new(tmp_path, monkeypatch):
+    from nexus import update_center
+
+    monkeypatch.setattr(updater, "current_version", lambda: "1.2.0")
+    center = update_center.Center()
+    with pytest.raises(ValueError):
+        center.apply_now()
+    center.look(tmp_path, server(release()))
+    assert center.state() == {"current": "1.2.0", "available": "2.0.0", "installing": False}
+    center.quit = lambda: None
+    started = []
+
+    class Now:
+        def __init__(self, _delay, what):
+            self.start = lambda: started.append(what)
+
+    center.apply_now(later=Now)
+    assert center.restart and started == [center.quit]
+    ran = []
+    updater.install(*center.ready, start=lambda command, **_: ran.append(command), restart=True)
+    assert "/REINICIAR=1" in ran[0]
+
+    def offline(_):
+        raise OSError
+
+    other = update_center.Center()
+    other.look(tmp_path, offline)
+    assert not other.available
+
+    seen = tmp_path / "vista"
+    assert update_center.news(seen)["items"]
+    update_center.dismiss(seen)
+    assert update_center.news(seen)["items"] == []

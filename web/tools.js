@@ -1,5 +1,7 @@
 // Uma tela para todas as ferramentas: lista, marcação e ações.
 import { peripherals } from "./peripherals.js";
+import { visual } from "./visual.js";
+import { gpuBench } from "./bench.js";
 
 const $ = (id) => document.getElementById(id);
 const MANUAL = { novos: "Procurar no Windows Update", corrigir: "Analisar o computador", boot: "Ver os tempos (pede administrador)", duplicados: "Procurar duplicados", internet: "Testar a internet", benchmark: "Medir o desempenho", dns: "Testar os servidores", pontos: "Ver os pontos (pede administrador)" };
@@ -24,7 +26,7 @@ const ABOUT = {
   win11: "Requisitos do Windows 11, item por item.",
   internet: "Descobre se a demora é no roteador ou no provedor. Usa o servidor de teste da Cloudflare.",
   dns: "Um DNS mais rápido faz os sites começarem a abrir antes. A troca vale para o computador todo e tem volta.",
-  benchmark: "Mede processador, memória e disco. Os pontos só se comparam com outros testes do NEXUS.",
+  benchmark: "Mede processador, memória, disco e placa de vídeo. Os pontos só se comparam com outros testes do NEXUS.",
   reparar: "Ferramentas oficiais do Windows. As marcadas como Administrador pedem permissão.",
   pontos: "Um ponto de restauração devolve o Windows a como estava antes. Crie um antes de instalar algo desconhecido.",
   desfazer: "O que o NEXUS mudou nos ajustes e na inicialização.",
@@ -101,6 +103,7 @@ function draw(state, message) {
     if (selectable && r.id !== undefined) inner.unshift(el("input", { type: "checkbox", value: r.id, checked: marked.has(String(r.id)), disabled: state.running }));
     return el("li", {}, el(selectable ? "label" : "div", {}, ...inner));
   }));
+  if (tool === "benchmark" && rows?.length) $("tool-rows").prepend(el("li", {}, visual(tool, rows)));
   if (rows && !rows.length && !state.running && !state.error) $("tool-rows").append(el("li", { className: "muted", textContent: EMPTY[tool] ?? "Nada a mostrar." }));
 
   const buttons = state.actions.map((a) => {
@@ -133,6 +136,9 @@ function draw(state, message) {
     } }));
   }
   $("tool-actions").replaceChildren(...buttons);
+  if (tool === "benchmark") return; // a parte de cima é o teste da placa de vídeo
+  const art = rows?.length && !state.running ? visual(tool, rows) : null;
+  $("tool-extra").replaceChildren(...(art ? [art] : []));
 }
 
 /** Acompanha a tarefa até acabar; só a ferramenta aberta é desenhada. */
@@ -185,6 +191,7 @@ export async function openTool(name, context) {
     return;
   }
   if (name === "perifericos") return void (stop = peripherals($("tool-extra")));
+  if (name === "benchmark") stop = gpuBench($("tool-extra"));
   if (context.demo) {
     $("tool-status").textContent = "Na demonstração não há computador para examinar. Baixe o NEXUS para usar.";
     return;

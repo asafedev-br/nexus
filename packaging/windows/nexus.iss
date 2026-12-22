@@ -1,6 +1,6 @@
 ; Instalador do NEXUS. Gerado por build.ps1, que passa a versão com /DVersion.
 #ifndef Version
-  #define Version "1.4.0"
+  #define Version "1.5.0"
 #endif
 
 [Setup]
@@ -40,3 +40,11 @@ Name: "{autodesktop}\NEXUS"; Filename: "{app}\NEXUS.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\NEXUS.exe"; Description: "{cm:LaunchProgram,NEXUS}"; Flags: nowait postinstall skipifsilent
+; Atualização pedida pelo painel: instala em silêncio e reabre.
+Filename: "{app}\NEXUS.exe"; Flags: nowait; Check: DeveReabrir
+
+[Code]
+function DeveReabrir: Boolean;
+begin
+  Result := ExpandConstant('{param:REINICIAR|0}') = '1';
+end;

@@ -275,6 +275,17 @@
       <ul id="tool-rows"></ul>
     </main>
 
+  <div id="update-bar" hidden role="status">
+    <span id="update-text"></span>
+    <button id="update-now" type="button">Atualizar agora</button>
+    <button id="update-later" type="button">Depois</button>
+  </div>
+  <dialog id="news" aria-labelledby="news-title">
+    <h2 id="news-title"></h2>
+    <ul id="news-list"></ul>
+    <button id="news-ok" type="button">Entendi</button>
+  </dialog>
+
   <dialog id="search" aria-label="Buscar ferramenta">
     <input id="search-term" type="search" placeholder="O que você quer fazer? limpar, driver, internet..." autocomplete="off">
     <ul id="search-list"></ul>
@@ -291,5 +302,6 @@
     <button id="voice" type="button" aria-pressed="false"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></span><span class="label">Voz desligada</span></button>
   </nav>
   <script type="module" src="app.js"></script>
+  <script type="module" src="update.js"></script>
 </body>
 </html>

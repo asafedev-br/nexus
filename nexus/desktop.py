@@ -8,7 +8,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from . import updater
+from . import update_center, updater
 
 HOST = "127.0.0.1"
 PORTS = range(8765, 8775)
@@ -119,8 +119,9 @@ def show_window(url: str) -> None:
         raise RuntimeError("falta o Microsoft Edge WebView2 (baixe em microsoft.com/edge/webview2)")
     import webview
 
-    webview.create_window(TITLE, url, width=1280, height=820, min_size=(900, 600), background_color="#000000",
-                          text_select=True, zoomable=True)
+    window = webview.create_window(TITLE, url, width=1280, height=820, min_size=(900, 600), background_color="#000000",
+                                   text_select=True, zoomable=True)
+    update_center.CENTER.quit = lambda: window.destroy()
     # private_mode desligado para a escolha de tema continuar na próxima abertura.
     webview.start(gui="edgechromium", private_mode=False, storage_path=str(data_dir() / "webview"))
 
@@ -170,22 +171,13 @@ def start_update():
     """Procura versão nova sem atrasar a abertura. Devolve a função que instala ao fechar."""
     if not updater.is_installed():
         return lambda: None
-    ready = []
-
-    def look() -> None:
-        try:
-            found = updater.download(data_dir() / "update", updater.current_version())
-            if found:
-                ready.append(found)
-        except Exception:  # sem internet ou GitHub fora: fica para a próxima
-            logging.getLogger("nexus").warning("não deu para procurar atualização", exc_info=True)
-
-    threading.Thread(target=look, daemon=True).start()
+    center = update_center.CENTER
+    threading.Thread(target=center.look, args=(data_dir() / "update",), daemon=True).start()
 
     def apply() -> None:
-        if ready:
+        if center.ready:
             release_instance()
-            updater.install(*ready[0])
+            updater.install(*center.ready, **({"restart": True} if center.restart else {}))
 
     return apply
 

@@ -514,3 +514,31 @@ dd { margin: 0; overflow-wrap: anywhere; }
 #search-list { list-style: none; margin: 8px 0 0; padding: 0; }
 #search-list button { width: 100%; text-align: left; border-color: transparent; }
 @media (max-width: 640px) { #tool input[type="search"] { width: auto; flex: 1; } }
+
+/* desenhos das ferramentas */
+.visual { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 4px 0 14px; }
+.dial { width: 140px; }
+.dial circle { fill: none; }
+.dial .g-ticks { stroke: var(--linha-forte); stroke-width: 5; stroke-dasharray: 0.35 1.65; }
+.dial .g-track { stroke: var(--trilho); stroke-width: 10; }
+.dial .g-arc { stroke: var(--azul); stroke-width: 10; transform: rotate(-90deg); transform-origin: 70px 70px; animation: fill 0.7s ease-out; }
+.dial.ok .g-arc { stroke: var(--ciano); }
+.dial.bad .g-arc { stroke: var(--alerta); }
+.dial .g-value { fill: var(--tinta); font: 500 22px var(--mono); text-anchor: middle; }
+.dial .g-name { fill: var(--texto2); font: 400 12px Sora, sans-serif; text-anchor: middle; }
+@keyframes fill { from { stroke-dashoffset: 100; } }
+.chart-bars { width: 100%; max-width: 600px; }
+.chart-bars .g-name { fill: var(--texto2); font: 400 12px Sora, sans-serif; }
+.chart-bars .end { text-anchor: end; }
+.chart-bars rect { fill: var(--azul); }
+.chart-bars rect.bad { fill: var(--alerta); }
+.gpu { text-align: center; margin-bottom: 14px; }
+.gpu canvas { display: block; width: 100%; height: auto; margin-bottom: 8px; }
+#update-bar { position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; width: max-content; max-width: 94vw; padding: 8px 14px; background: var(--vidro); border: 1px solid var(--ciano); }
+#update-now { background: var(--azul); border-color: var(--azul); color: var(--fundo); font-weight: 600; }
+#news { background: var(--vidro); color: var(--tinta); border: 1px solid var(--azul); padding: 20px 24px; width: min(520px, 92vw); }
+#news::backdrop { background: rgb(0 0 0 / 0.7); }
+#news ul { padding-left: 18px; margin: 10px 0 16px; }
+#news li { margin-bottom: 8px; }
+#news li b { display: block; color: var(--ciano); }
+@media (prefers-reduced-motion: reduce) { .dial .g-arc { animation: none; } }

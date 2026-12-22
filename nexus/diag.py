@@ -83,13 +83,14 @@ def internet(report=lambda _: None, run=winrun.run, run_ps=winrun.powershell, sp
     report("medindo a internet")
     far = ping("1.1.1.1", run)
     ms = lambda p: "sem resposta" if p["ms"] is None else f"{p['ms']} ms, perda de {p['loss']}%, variação de {p['jitter']} ms"
-    rows = [row("Diagnóstico", verdict(router, far), level="ok" if far["ms"] is not None else "bad"), row("Roteador", ms(router)), row("Internet (1.1.1.1)", ms(far))]
+    rows = [row("Diagnóstico", verdict(router, far), level="ok" if far["ms"] is not None else "bad"), row("Roteador", ms(router), gauge="Roteador", value=router["ms"], unit="ms", max=100), row("Internet (1.1.1.1)", ms(far), gauge="Ping", value=far["ms"], unit="ms", max=200)]
     found = dns()
     rows.append(row("Resposta do DNS", "sem resposta" if found is None else f"{found} ms"))
     for upload, label in ((False, "Download"), (True, "Upload")):
         report(f"medindo {label.lower()}")
         try:
-            rows.append(row(label, f"{speed(upload)} Mbps (servidor da Cloudflare)"))
+            mbps = speed(upload)
+            rows.append(row(label, f"{mbps} Mbps (servidor da Cloudflare)", gauge=label, value=mbps, unit="Mbps", max=100 if mbps <= 100 else 1000))
         except OSError:
             rows.append(row(label, "não foi possível medir", level="bad"))
     file = file or Path.home() / ".nexus" / "internet.json"

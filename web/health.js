@@ -112,7 +112,9 @@ function draw() {
       continue;
     }
     const diff = current === null || !previous || previous[key] === null ? null : Math.round(current) - Math.round(previous[key]);
-    const change = diff === null ? "" : diff === 0 ? " · igual ao anterior" : ` · ${diff > 0 ? "+" : "-"}${number(Math.abs(diff))} que o anterior`;
+    const size = Math.abs(diff);
+    const measure = key === "temperatura" ? "°C" : size === 1 ? "ponto" : "pontos";
+    const change = diff === null ? "" : diff === 0 ? " · igual ao anterior" : ` · ${number(size)} ${measure} ${diff > 0 ? "acima" : "abaixo"} do anterior`;
     write(note, current === null ? "" : `pico ${number(selected[`${key}_max`])}${unit}${change}`);
   }
   for (const node of document.querySelectorAll("#health-rows .bars > div, #health-axis button")) {

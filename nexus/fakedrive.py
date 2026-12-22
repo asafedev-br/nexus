@@ -36,6 +36,10 @@ def read_raw(path: Path, offset: int) -> bytes:
         with path.open("rb") as file:
             file.seek(offset)
             return file.read(BLOCK)
+    return _read_windows(path, offset)
+
+
+def _read_windows(path: Path, offset: int) -> bytes:  # pragma: no cover (o CI roda em Linux)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.CreateFileW.restype = ctypes.c_void_p
     handle = kernel32.CreateFileW(str(path), 0x80000000, 7, None, 3, 0x20000000, None)  # leitura sem buffer

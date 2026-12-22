@@ -1,10 +1,11 @@
+import errno
 import threading
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from nexus import fakedrive, startup
+from nexus import fakedrive, server, startup
 from nexus.checkup import score
 from nexus.server import create_app
 from nexus.store import Store
@@ -138,3 +139,48 @@ def test_um_teste_por_vez_e_so_em_disco_da_lista(tmp_path):
     assert client.post("/api/drive/test", json={"drive": system_drive}, headers=PANEL).status_code == 400
     assert client.post("/api/drive/test", json={"drive": "Z:\\"}).status_code == 403
     assert client.post("/api/startup", json={"id": "user:nada", "enabled": False}, headers=PANEL).status_code == 400
+
+
+def test_disco_cheio_confere_o_que_coube(tmp_path, small, monkeypatch):
+    real, calls = fakedrive.os.fsync, []
+
+    def full(fd):
+        calls.append(fd)
+        if len(calls) > 2:
+            raise OSError(errno.ENOSPC, "cheio")
+        real(fd)
+
+    monkeypatch.setattr(fakedrive.os, "fsync", full)
+    result = fakedrive.test(tmp_path, free=4096 * 10)
+    assert result["ok"] and result["tested"] == 2 * 4096
+
+
+def test_avisa_quando_nao_consegue_apagar(tmp_path, small, monkeypatch):
+    monkeypatch.setattr(fakedrive.shutil, "rmtree", lambda *_, **__: None)
+    assert fakedrive.test(tmp_path, free=4096 * 2)["leftover"]
+
+
+def test_erro_de_disco_vira_mensagem(tmp_path):
+    def broken(*_, **__):
+        raise OSError("protegido contra gravação")
+
+    job = fakedrive.Job(run=broken)
+    job.start(tmp_path)
+    job.thread.join(5)
+    assert job.state["error"] and not job.state["running"]
+
+
+def test_painel_inicia_para_o_teste_e_muda_a_inicializacao(tmp_path, monkeypatch):
+    release = threading.Event()
+    monkeypatch.setattr(fakedrive.Job.__init__, "__defaults__", (lambda *_, **__: release.wait(5) and {"ok": True},))
+    monkeypatch.setattr(server.system, "disks", lambda: [{"name": str(tmp_path)}])
+    changed = []
+    monkeypatch.setattr(server.startup, "set_enabled", lambda *args: changed.append(args))
+    client = TestClient(create_app(None, Store(), interval=60, web=tmp_path), base_url="http://127.0.0.1")
+    body = {"drive": str(tmp_path)}
+    assert client.post("/api/drive/test", json=body, headers=PANEL).json()["running"]
+    assert client.post("/api/drive/test", json=body, headers=PANEL).status_code == 400
+    assert client.post("/api/drive/cancel", headers=PANEL).status_code == 200
+    release.set()
+    assert client.post("/api/startup", json={"id": "user:a", "enabled": False}, headers=PANEL).json() == {"enabled": False}
+    assert changed == [("user:a", False)]

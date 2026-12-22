@@ -9,9 +9,7 @@ from . import updater
 
 # O que a tela de novidades mostra. Vai junto no programa, então funciona sem internet.
 NEWS = [
-    ("Benchmark da placa de vídeo", "Uma cena 3D desenhada na hora, com nota. Fica em Diagnóstico, Benchmark."),
-    ("Gráficos nas ferramentas", "Medidores de disco, internet, nota do computador, boot e Windows 11."),
-    ("Atualização com um clique", "Quando sair versão nova, o aviso aparece embaixo: é só clicar."),
+    ("Legenda da pontuação", "O Benchmark agora explica o que a nota quer dizer e marca a faixa da sua placa."),
 ]
 
 

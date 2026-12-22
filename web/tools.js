@@ -26,7 +26,7 @@ const ABOUT = {
   win11: "Requisitos do Windows 11, item por item.",
   internet: "Descobre se a demora é no roteador ou no provedor. Usa o servidor de teste da Cloudflare.",
   dns: "Um DNS mais rápido faz os sites começarem a abrir antes. A troca vale para o computador todo e tem volta.",
-  benchmark: "Mede processador, memória, disco e placa de vídeo. Os pontos só se comparam com outros testes do NEXUS.",
+  benchmark: "Mede processador, memória, disco e placa de vídeo. 1000 pontos é a referência: acima é melhor, 500 é metade. Só se comparam com outros testes do NEXUS.",
   reparar: "Ferramentas oficiais do Windows. As marcadas como Administrador pedem permissão.",
   pontos: "Um ponto de restauração devolve o Windows a como estava antes. Crie um antes de instalar algo desconhecido.",
   desfazer: "O que o NEXUS mudou nos ajustes e na inicialização.",

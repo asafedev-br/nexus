@@ -542,3 +542,6 @@ dd { margin: 0; overflow-wrap: anywhere; }
 #news li { margin-bottom: 8px; }
 #news li b { display: block; color: var(--ciano); }
 @media (prefers-reduced-motion: reduce) { .dial .g-arc { animation: none; } }
+.scale { list-style: none; padding: 0; margin: 6px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.scale li { padding: 4px 10px; border: 1px solid var(--linha-forte); color: var(--texto2); font-size: 12px; }
+.scale li.on { border-color: var(--ciano); color: var(--tinta); }

@@ -2,6 +2,14 @@
 const SECONDS = 8;
 const REFERENCE = 300; // quadros por segundo em 1280x720 que valem 1000 pontos
 
+// Faixas aproximadas, só para dar noção: a nota vale para esta cena, não para um jogo.
+const SCALE = [
+  [0, "Até 1000", "básica: vídeo, escritório e jogos leves"],
+  [1000, "1000 a 3000", "razoável: jogos leves e antigos"],
+  [3000, "3000 a 7000", "boa: jogos atuais com ajustes médios"],
+  [7000, "7000 ou mais", "forte: jogos atuais com folga"],
+];
+
 const VERTEX = "attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }";
 // Raymarching de um chip com anéis em órbita: muita conta por ponto, quase nenhuma memória.
 const FRAGMENT = `
@@ -93,7 +101,24 @@ export function gpuBench(root) {
   const status = el("p", { className: "muted", textContent: "Desenha uma cena 3D por 8 segundos. Feche jogos e vídeos antes." });
   const button = el("button", { type: "button", className: "go", textContent: "Testar a placa de vídeo" });
   const panel = el("section", { className: "panel gpu" });
-  panel.append(canvas, status, button);
+  const legend = el("ul", { className: "scale" });
+  legend.append(...SCALE.map(([, range, meaning]) => {
+    const li = el("li");
+    li.append(el("b", { textContent: range }), ` ${meaning}`);
+    return li;
+  }));
+  const mark = (points) => {
+    const band = SCALE.findLastIndex(([from]) => points >= from);
+    [...legend.children].forEach((li, n) => li.classList.toggle("on", n === band));
+  };
+  const note = el("p", { className: "muted", textContent: "1000 pontos = 300 quadros por segundo nesta cena. Faixas aproximadas." });
+  panel.append(canvas, status, button, note, legend);
+  try {
+    const last = Number(localStorage.getItem("nexus-gpu"));
+    if (last) mark(last);
+  } catch {
+    // sem armazenamento, a legenda fica sem destaque
+  }
   root.append(panel);
   let frame = 0;
   let gpu = null;
@@ -148,6 +173,7 @@ export function gpuBench(root) {
         // sem armazenamento, não há comparação
       }
       status.textContent = `${gpu.name}: ${points} pontos, ${Math.round(fps)} quadros por segundo em 1280 x 720.${before_}`;
+      mark(points);
       button.disabled = false;
       button.textContent = "Testar de novo";
       gpu = null; // o último quadro fica na tela

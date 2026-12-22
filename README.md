@@ -2,7 +2,7 @@
 
 Monitor de computador que aprende o que é normal na sua máquina e avisa, em português, quando algo sai disso: o que aconteceu, qual programa está envolvido e o que fazer. O detector é escrito à mão, sem biblioteca de aprendizado de máquina.
 
-**[Ver a demonstração](https://asafedev-br.github.io/nexus/)** (uma hora simulada de quatro situações)
+**[Baixar para Windows](https://github.com/asafedev-br/nexus/releases/latest)** (instalador ou portátil)
 
 ![Painel com o processador fora do padrão e o aviso correspondente](docs/tela.png)
 

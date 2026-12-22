@@ -545,3 +545,14 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .scale { list-style: none; padding: 0; margin: 6px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .scale li { padding: 4px 10px; border: 1px solid var(--linha-forte); color: var(--texto2); font-size: 12px; }
 .scale li.on { border-color: var(--ciano); color: var(--tinta); }
+
+/* aba Sobre o app e a bolinha de versão nova */
+#tabs .knob { position: relative; }
+#about-dot { position: absolute; top: 0; right: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--alerta); border: 2px solid var(--fundo); }
+#about { max-width: 640px; margin: 0 auto; padding: 0 16px 160px; text-align: center; }
+#about h2 { color: var(--ciano); font-weight: 300; }
+#about .panel { margin: 14px 0; }
+#about-news { list-style: none; padding: 0; text-align: left; }
+#about-news li { padding: 8px 0; border-bottom: 1px solid var(--linha-forte); }
+#about-news b { display: block; color: var(--ciano); }
+#about h2 { font-size: 28px; text-align: center; margin: 14px 0 6px; }

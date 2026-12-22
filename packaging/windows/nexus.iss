@@ -1,6 +1,6 @@
 ; Instalador do NEXUS. Gerado por build.ps1, que passa a versão com /DVersion.
 #ifndef Version
-  #define Version "1.5.1"
+  #define Version "1.5.2"
 #endif
 
 [Setup]

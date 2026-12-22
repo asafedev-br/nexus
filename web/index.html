@@ -275,6 +275,18 @@
       <ul id="tool-rows"></ul>
     </main>
 
+  <main id="about" hidden>
+    <h2>Sobre o app</h2>
+    <p class="muted">NEXUS mostra e cuida deste computador. Feito por Asafe, código aberto.</p>
+    <section class="panel">
+      <p id="about-version"></p>
+      <p id="about-status" role="status">Na demonstração não há o que atualizar.</p>
+      <p><button id="about-check" type="button" hidden>Procurar atualização</button> <button id="about-update" type="button" class="go" hidden>Atualizar agora</button></p>
+    </section>
+    <h3>Novidades desta versão</h3>
+    <ul id="about-news"></ul>
+  </main>
+
   <div id="update-bar" hidden role="status">
     <span id="update-text"></span>
     <button id="update-now" type="button">Atualizar agora</button>
@@ -298,6 +310,7 @@
     <button type="button" data-area="meupc" aria-pressed="false"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg></span>Meu PC</button>
     <button type="button" data-area="diag" aria-pressed="false"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19.5H3zM12 10v4.5M12 17.2v.1"/></svg></span>Diagnóstico</button>
     <button type="button" data-area="recuperar" aria-pressed="false"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10a8 8 0 1 1 .5 6M4 4v6h6M12 8v4l3 2"/></svg></span>Recuperação</button>
+    <button type="button" data-area="sobre" aria-pressed="false"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg><i id="about-dot" hidden></i></span>Sobre o app</button>
     <button type="button" id="find" aria-pressed="false"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></span>Buscar</button>
     <button id="voice" type="button" aria-pressed="false"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></span><span class="label">Voz desligada</span></button>
   </nav>

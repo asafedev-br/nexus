@@ -80,7 +80,20 @@ def test_center_announces_installs_and_tells_what_is_new(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         center.apply_now()
     center.look(tmp_path, server(release()))
-    assert center.state() == {"current": "1.2.0", "available": "2.0.0", "installing": False}
+    state = center.state()
+    assert (state["current"], state["available"], state["checking"], state["failed"]) == ("1.2.0", "2.0.0", False, False)
+    assert state["notes"]
+    with pytest.raises(ValueError):
+        update_center.Center().check()
+    looked = []
+
+    class Run:
+        def __init__(self, target, args, daemon):
+            self.start = lambda: looked.append(args[0])
+
+    center.check(thread=Run)
+    center.check(thread=Run)  # já está procurando
+    assert looked == [tmp_path]
     center.quit = lambda: None
     started = []
 

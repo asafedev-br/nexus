@@ -179,6 +179,14 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
             raise HTTPException(400, str(error)) from error
         return update_center.CENTER.state()
 
+    @app.post("/api/update/check", dependencies=guarded)
+    def check_update():
+        try:
+            update_center.CENTER.check()
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        return update_center.CENTER.state()
+
     @app.post("/api/news/seen", dependencies=guarded)
     def seen_news():
         update_center.dismiss()

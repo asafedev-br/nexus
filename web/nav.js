@@ -42,6 +42,7 @@ const AREAS = {
     ["perifericos", "Periféricos", "t:perifericos", "teclado mouse controle tela pixel som microfone câmera webcam"],
     ["historico", "Histórico", "health", "semana média"],
   ],
+  sobre: [["sobre", "Sobre o app", "about", "versão atualização novidades atualizar"]],
   recuperar: [
     ["reparar", "Reparar o Windows", "t:reparar", "sfc dism chkdsk hora dns consertar"],
     ["pontos", "Pontos de restauração", "t:pontos", "voltar sistema"],
@@ -52,7 +53,7 @@ const AREAS = {
 };
 
 const ALL = Object.entries(AREAS).flatMap(([area, list]) => list.map(([hash, name, view, words]) => ({ area, hash, name, view, words })));
-const VIEWS = ["monitor", "care", "apps", "incidents", "storage", "network", "health", "tool"];
+const VIEWS = ["monitor", "care", "apps", "incidents", "storage", "network", "health", "tool", "about"];
 const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export function setupNav({ demo, onView }) {

@@ -17,6 +17,8 @@ class Collector:
         self.cores = psutil.cpu_count() or 1
         self.disk = os.path.abspath(os.sep)
         self._gpu: tuple[float, float | None] = (0.0, None)  # (quando li, temperatura)
+        self._reads = 0
+        self._processes: tuple[Process, ...] = ()
         # A primeira leitura de CPU do psutil é sempre zero.
         psutil.cpu_percent()
         for p in psutil.process_iter():
@@ -57,11 +59,15 @@ class Collector:
         return self._gpu[1]
 
     def sample(self) -> Sample:
+        # Listar todos os processos é o que mais pesa: o monitor não pode travar o PC que vigia.
+        if self._reads % 3 == 0:
+            self._processes = self.processes()
+        self._reads += 1
         return Sample(
             t=time.time(),
             cpu=psutil.cpu_percent(),
             memoria=psutil.virtual_memory().percent,
             disco=psutil.disk_usage(self.disk).percent,
             temperatura=self.temperature(),
-            processes=self.processes(),
+            processes=self._processes,
         )

@@ -54,17 +54,13 @@ main { max-width: 1440px; margin: 0 auto; padding: 8px clamp(14px, 3vw, 32px) 48
 .node.culprit text { fill: var(--alerta); }
 .bezel { fill: none; stroke: var(--linha); stroke-width: 1; }
 .orbit { fill: none; stroke: var(--acento); stroke-width: 1.5; opacity: .55; }
-.spin { animation: spin 48s linear infinite; }
-.spin.back { animation-direction: reverse; animation-duration: 70s; }
-@keyframes spin { to { transform: rotate(360deg); } }
 .track { fill: none; stroke: #0f2b3c; stroke-width: 12; }
 .normal { fill: none; stroke: var(--texto2); stroke-width: 3; opacity: .7; }
 .level { fill: none; stroke: var(--ciano); stroke-width: 12; }
 .tip { fill: var(--tinta); }
 .hot .level { stroke: var(--alerta); }
 .heart { fill: #4fd8ff14; stroke: var(--acento); stroke-width: 1.5; }
-.alarm .heart { fill: #ffad3322; animation: beat 1.1s ease-in-out infinite alternate; }
-@keyframes beat { to { fill: #ffad3355; } }
+.alarm .heart { fill: #ffad3344; }
 .core-value { fill: var(--tinta); font: 600 34px var(--mono); text-anchor: middle; }
 .core-label { fill: var(--texto2); font: 600 10px var(--mono); letter-spacing: .14em; text-anchor: middle; }
 .key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--texto2); }
@@ -133,7 +129,6 @@ figure svg * { vector-effect: non-scaling-stroke; }
   #charts, #charts.split { grid-template-columns: minmax(0, 1fr); }
   #scenarios { margin-left: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { .spin, .alarm .heart { animation: none; } }
 
 /* Cuidar do PC */
 #care-headline { font: 300 clamp(28px, 4vw, 44px)/1.2 Sora, sans-serif; margin: 26px 0 6px; text-align: center; text-wrap: balance; }

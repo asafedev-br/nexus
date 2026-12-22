@@ -38,23 +38,30 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template
 #play { min-width: 118px; background: var(--tinta); border-color: var(--tinta); color: var(--fundo); font-weight: 600; }
 .timeline { flex: 1; position: relative; }
 .timeline label { display: block; }
-.timeline input { width: 100%; margin: 0; }
-#marks { position: absolute; inset: auto 8px 100% 8px; height: 5px; }
-#marks i { position: absolute; top: 0; height: 100%; min-width: 4px; background: var(--calor); border-radius: 3px; opacity: .85; }
+.timeline input { appearance: none; width: 100%; margin: 0; height: 22px; background: transparent; cursor: pointer; }
+.timeline input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--texto2) var(--done, 100%), var(--linha) var(--done, 100%)); }
+.timeline input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: var(--tinta); }
+.timeline input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--linha); }
+.timeline input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--tinta); }
+#marks { position: absolute; inset: 8px 8px auto 8px; height: 6px; pointer-events: none; }
+#marks i { position: absolute; top: 0; height: 100%; min-width: 4px; background: var(--calor); border-radius: 3px; opacity: .8; }
 output { font: 600 14px var(--mono); }
 
-#charts { grid-area: charts; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+#charts { grid-area: charts; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; align-content: start; }
+#charts.split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#charts.split .focus { grid-column: 1 / -1; }
+.split figure:not(.focus) .times span:nth-child(even) { display: none; }
 figure { margin: 0; background: var(--painel); border-radius: 14px; padding: 14px 16px 10px; }
 figcaption { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; }
 figcaption h3 { font-size: 17px; }
 figcaption strong { order: 3; margin-left: auto; font: 600 30px/1 var(--mono); font-variant-numeric: tabular-nums; }
 .usual { color: var(--texto2); font-size: 14px; }
 .abnormal strong { color: var(--calor); }
-.plot { position: relative; padding-left: 38px; }
-.y { position: absolute; left: 0; font: 600 11px var(--mono); color: var(--texto2); }
+.plot { position: relative; padding-left: 44px; }
+.y { position: absolute; left: 0; font: 600 13px var(--mono); color: var(--texto2); }
 .y.top { top: -4px; } .y.mid { top: calc(50% - 8px); } .y.bottom { bottom: -4px; }
 figure svg { display: block; width: 100%; height: 92px; transition: height .35s cubic-bezier(.22, .8, .24, 1); }
-.focus svg { height: 320px; }
+.focus svg { height: 260px; }
 .focus figcaption strong { font-size: 52px; }
 figure svg * { vector-effect: non-scaling-stroke; }
 .band { fill: var(--rio); opacity: .55; }
@@ -62,7 +69,7 @@ figure svg * { vector-effect: non-scaling-stroke; }
 .rule { stroke: var(--linha); stroke-dasharray: 3 5; }
 .value { fill: none; stroke: var(--tinta); stroke-width: 1.8; stroke-linejoin: round; }
 .value.hot { stroke: var(--calor); stroke-width: 2.6; }
-.times { display: flex; justify-content: space-between; padding-left: 38px; font: 600 11px var(--mono); color: var(--texto2); margin-top: 6px; }
+.times { display: flex; justify-content: space-between; padding-left: 44px; font: 600 13px var(--mono); color: var(--texto2); margin-top: 6px; }
 
 aside { grid-area: aside; min-width: 0; }
 aside h2 { font-size: 17px; margin-bottom: 10px; }
@@ -86,6 +93,7 @@ td { width: 74px; background: linear-gradient(var(--rio), var(--rio)) left botto
 @media (max-width: 900px) {
   main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "verdict" "controls" "charts" "aside"; gap: 16px; }
   #scenarios { margin-left: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  #charts.split { grid-template-columns: minmax(0, 1fr); }
   .focus svg { height: 220px; }
   figcaption strong, .focus figcaption strong { font-size: 30px; }
   .times span:nth-child(even) { display: none; }

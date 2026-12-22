@@ -54,7 +54,7 @@ def diagnose(
         who = f" Quem mais cresceu foi {grown[0].name}: {grown[1]:.0f} pontos a mais."
     elif top and kind != "tendencia":
         share = top.cpu if metric == "cpu" else top.memory
-        who = f" O maior consumo é de {top.name}, com {share:.0f}%."
+        who = f" Quando o aviso começou, o maior consumo era de {top.name}, com {share:.0f}%."
 
     if kind == "tendencia":
         title = f"{name}: enche em cerca de {duration(seconds or 0)}"

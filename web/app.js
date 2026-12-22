@@ -118,6 +118,7 @@ function jumpTo(start) {
 }
 
 function render() {
+  $("scrub").style.setProperty("--done", `${(index / Math.max(1, frames.length - 1)) * 100}%`);
   const shown = frames.slice(Math.max(0, index + 1 - VISIBLE), index + 1);
   const frame = shown.at(-1);
   if (!frame) return;
@@ -129,6 +130,7 @@ function render() {
   const active = groups.filter((g) => g.open).sort((a, b) => RANK[b.main.kind] - RANK[a.main.kind]);
   // A métrica com problema sobe e cresce; as outras ficam como faixas.
   const focus = active[0]?.metric ?? null;
+  $("charts").classList.toggle("split", Boolean(focus));
   for (const key of Object.keys(METRICS)) {
     $(key).classList.toggle("focus", key === focus);
     $(key).style.order = key === focus ? 0 : 1;
@@ -152,7 +154,9 @@ function render() {
     jump.onclick = () => jumpTo(g.main.start);
     title.append(jump);
     const when = g.open ? `há ${minutes(frame.t - g.parts[0].start)}` : `resolvido, durou ${minutes(g.until - g.parts[0].start)}`;
-    item.append(title, el("time", `${clock(g.parts[0].start)} · ${when}`), el("p", g.main.explanation));
+    item.append(title, el("time", `${clock(g.parts[0].start)} · ${when}`));
+    // O aviso principal já está explicado no alto da página.
+    if (g !== top) item.append(el("p", g.main.explanation));
     list.append(item);
   }
 

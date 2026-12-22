@@ -337,6 +337,11 @@ figure .band { fill: var(--azul); opacity: .18; }
 #app-keep { margin-top: 8px; }
 .scanning #checks { opacity: .4; }
 .junk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--linha); cursor: pointer; }
+.toggle { display: flex; gap: 10px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--linha); cursor: pointer; overflow-wrap: anywhere; }
+.toggle input { accent-color: var(--ciano); width: 16px; height: 16px; margin: 3px 0 0; flex: none; }
+.toggle small { display: block; color: var(--texto2); font-size: 12px; }
+.pick select { font: inherit; color: var(--tinta); background: var(--fundo); border: 1px solid var(--linha); border-radius: 2px; padding: 4px 8px; margin-left: 8px; }
+#drive-progress { width: 100%; height: 6px; accent-color: var(--ciano); }
 .junk input { accent-color: var(--ciano); width: 16px; height: 16px; margin: 3px 0 0; }
 .junk small { display: block; color: var(--texto2); font-size: 12px; overflow-wrap: anywhere; }
 .junk strong, summary strong { font: 500 14px var(--mono); }

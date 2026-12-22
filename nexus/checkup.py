@@ -9,6 +9,12 @@ def size(bytes_: int) -> str:
     return f"{bytes_ / 1024**2:.0f} MB"
 
 
+def score(items: list[dict]) -> int:
+    """Nota de 0 a 100: cada problema tira 15 pontos, cada ponto de atenção tira 7."""
+    cost = {"problema": 15, "atencao": 7}
+    return max(0, 100 - sum(cost.get(i["level"], 0) for i in items))
+
+
 def checkup(info: dict, junk: list[dict], moves: list[dict]) -> list[dict]:
     """Cada item: nível ("ok", "atencao" ou "problema"), título e o que fazer."""
     items = []
@@ -41,7 +47,7 @@ def checkup(info: dict, junk: list[dict], moves: list[dict]) -> list[dict]:
 
     count = len(info["startup"])
     level = "atencao" if count > 8 else "ok"
-    advice = "Desative os que não precisa no Gerenciador de Tarefas, aba Aplicativos de inicialização."
+    advice = "Desligue abaixo os que você não precisa."
     add(level, f"{count} programas abrem com o Windows", advice if level != "ok" else "Quantidade razoável.")
 
     total = sum(j["bytes"] for j in junk)

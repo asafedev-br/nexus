@@ -112,6 +112,15 @@
       </div>
       <div class="actions">
         <section class="panel">
+          <h2>Pendrive ou SSD é original?</h2>
+          <label class="pick">Disco <select id="drive"></select></label>
+          <p class="muted">Grava no espaço livre, lê de volta e apaga. Copie antes o que estiver nele: um aparelho falso pode corromper arquivos. Leva de minutos a horas.</p>
+          <progress id="drive-progress" max="1" value="0" hidden></progress>
+          <p id="drive-result" role="status"></p>
+          <button id="drive-test" type="button">Testar este disco</button>
+          <button id="drive-cancel" type="button" hidden>Parar o teste</button>
+        </section>
+        <section class="panel">
           <h2>Limpeza</h2>
           <div id="junk"></div>
           <p class="muted">Só arquivos parados há mais de um dia. O que estiver em uso fica.</p>
@@ -126,7 +135,8 @@
         </section>
         <section class="panel">
           <h2>Abrem com o Windows</h2>
-          <ul id="startup"></ul>
+          <div id="startup"></div>
+          <p class="muted">Desligar não desinstala nada. É o mesmo do Gerenciador de Tarefas.</p>
         </section>
       </div>
     </div>

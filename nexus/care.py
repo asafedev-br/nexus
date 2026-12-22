@@ -1,16 +1,20 @@
 """Junta configuração, diagnóstico, limpeza e organização num relatório só."""
 
-from . import cleanup, organize, system
-from .checkup import checkup
+from . import cleanup, organize, startup, system
+from .checkup import checkup, score
 
 GB = 1024**3
 
 
 def report(places: dict | None = None, folder=None, log=None) -> dict:
     info = system.info()
+    autostart = startup.entries()
+    if autostart:  # o diagnóstico conta só o que de fato abre
+        info["startup"] = [e["name"] for e in autostart if e["enabled"]]
     junk = cleanup.scan(places)
     moves = organize.plan(folder)
-    return {"info": info, "checks": checkup(info, junk, moves), "junk": junk, "moves": moves, "undo": organize.can_undo(log)}
+    checks = checkup(info, junk, moves)
+    return {"info": info, "autostart": autostart, "score": score(checks), "checks": checks, "junk": junk, "moves": moves, "undo": organize.can_undo(log)}
 
 
 def example() -> dict:
@@ -29,4 +33,6 @@ def example() -> dict:
     ]
     names = [("foto-viagem.jpg", "Imagens"), ("boleto.pdf", "Documentos"), ("instalador-jogo.exe", "Instaladores"), ("fotos.zip", "Compactados"), ("aula.mp4", "Videos")]
     moves = [{"name": f"{i + 1:02d}-{name}", "group": group, "bytes": 2_000_000} for i in range(6) for name, group in names]
-    return {"info": info, "checks": checkup(info, junk, moves), "junk": junk, "moves": moves, "undo": False}
+    checks = checkup(info, junk, moves)
+    autostart = [{"id": f"user:{name}", "name": name, "enabled": True, "editable": True} for name in info["startup"]]
+    return {"info": info, "autostart": autostart, "score": score(checks), "checks": checks, "junk": junk, "moves": moves, "undo": False}

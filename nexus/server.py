@@ -3,13 +3,14 @@
 import asyncio
 import contextlib
 import logging
+import os
 from pathlib import Path
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import apps, care, cleanup, health, incidents, network, organize, storage, system
+from . import apps, care, cleanup, fakedrive, health, incidents, network, organize, startup, storage, system
 from .engine import Engine
 from .store import Store
 
@@ -56,6 +57,9 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
     async def lifespan(_app):
         task = asyncio.create_task(loop())
         yield
+        drive_test.cancel.set()  # fechando: para o teste e deixa ele apagar os arquivos
+        if drive_test.thread:
+            await asyncio.to_thread(drive_test.thread.join, 4)
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await task
@@ -137,6 +141,40 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
             return {"removed": apps.remove(id)}
         except apps.AppError as error:
             raise HTTPException(400, str(error)) from error
+
+    drive_test = fakedrive.Job()
+
+    def testable() -> dict[str, Path]:
+        """Discos onde o teste pode gravar: todos menos o do Windows."""
+        windows = os.environ.get("SystemDrive", Path.home().drive) + os.sep
+        return {d["name"]: Path(d["name"]) for d in system.disks() if d["name"] != windows}
+
+    @app.post("/api/startup", dependencies=guarded)
+    def do_startup(id: str = Body(), enabled: bool = Body()):
+        try:
+            startup.set_enabled(id, enabled)
+        except (ValueError, OSError) as error:
+            raise HTTPException(400, str(error)) from error
+        return {"enabled": enabled}
+
+    @app.get("/api/drive")
+    def get_drive():
+        return {"drives": list(testable()), **drive_test.state}
+
+    @app.post("/api/drive/test", dependencies=guarded)
+    def do_drive_test(drive: str = Body(embed=True)):
+        if drive not in testable():
+            raise HTTPException(400, "disco fora da lista")
+        try:
+            drive_test.start(testable()[drive])
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        return drive_test.state
+
+    @app.post("/api/drive/cancel", dependencies=guarded)
+    def do_drive_cancel():
+        drive_test.cancel.set()
+        return drive_test.state
 
     app.mount("/", StaticFiles(directory=web, html=True), name="web")
     return app

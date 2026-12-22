@@ -26,6 +26,9 @@ O resumo é feito em `health.py`; a demonstração usa o mesmo código sobre uma
 
 ## Investigar
 
+- **Nota de saúde** de 0 a 100, com o motivo de cada ponto perdido.
+- **Abrem com o Windows:** liga e desliga cada programa, do mesmo jeito que o Gerenciador de Tarefas.
+- **Pendrive ou SSD é original?** Grava no espaço livre, confere e apaga. Copie os arquivos antes: aparelho falso pode corrompê-los.
 - **Por que travou?** lê os registros do Windows dos últimos 7 dias (discos, desligamentos, driver de vídeo, programas que pararam) e diz o que fazer.
 - **Disco** mostra o que mais ocupa espaço. Só leitura, com limite de 20 segundos.
 - **Rede** mostra a velocidade agora e quais programas estão conectados.

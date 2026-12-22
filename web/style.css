@@ -1,0 +1,66 @@
+@font-face { font-family: Figtree; font-weight: 400; src: url(fonts/figtree-400.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Figtree; font-weight: 600; src: url(fonts/figtree-600.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Bricolage; font-weight: 800; src: url(fonts/bricolage-800.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: JBMono; font-weight: 600; src: url(fonts/jbmono-600.woff2) format("woff2"); font-display: swap; }
+
+:root {
+  --tinta: #0d1f1d; --petroleo: #103f3a; --fundo: #eef2f1; --papel: #fff; --linha: #d5dedc; --texto2: #465a57;
+  --faixa: #cfe6e1; --alerta: #c2410c; --alerta-fundo: #ffe8d9;
+  --mono: JBMono, ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fundo); color: var(--tinta); font: 15px/1.5 Figtree, system-ui, sans-serif; accent-color: var(--petroleo); }
+::selection { background: var(--faixa); }
+:focus-visible { outline: 2px solid var(--petroleo); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; font-family: Bricolage, Figtree, sans-serif; font-weight: 800; letter-spacing: -0.01em; }
+h1 { font-size: 26px; }
+h2 { font-size: 16px; }
+h3 { font-size: 15px; font-family: Figtree, sans-serif; font-weight: 600; }
+p { margin: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 16px 24px; background: var(--petroleo); color: #fff; }
+#controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 12px 24px; background: var(--papel); border-bottom: 1px solid var(--linha); }
+#scenarios { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: inherit; color: inherit; background: var(--papel); border: 1px solid var(--linha); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+button:hover { border-color: var(--tinta); }
+button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.player { display: flex; flex: 1; min-width: 260px; gap: 12px; align-items: center; }
+#play { min-width: 108px; }
+.scrub { flex: 1; display: flex; }
+.scrub input { width: 100%; }
+output { font: 600 13px var(--mono); min-width: 5ch; }
+#status:not(:empty) { padding: 8px 24px; background: var(--alerta-fundo); }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; padding: 20px 24px; max-width: 1500px; margin: 0 auto; }
+#charts { display: grid; gap: 14px; align-content: start; }
+figure { margin: 0; background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px 12px; }
+figure.abnormal { border-color: var(--alerta); }
+figcaption { display: flex; align-items: baseline; gap: 14px; margin-bottom: 8px; }
+.usual { color: var(--texto2); font-size: 13px; }
+figcaption strong { margin-left: auto; font: 600 30px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.abnormal strong { color: var(--alerta); }
+figure svg { display: block; width: 100%; height: 130px; }
+figure svg * { vector-effect: non-scaling-stroke; }
+.band { fill: var(--faixa); }
+.alert { fill: var(--alerta-fundo); }
+.half { stroke: var(--linha); stroke-dasharray: 3 4; }
+.value { fill: none; stroke: var(--petroleo); stroke-width: 1.8; stroke-linejoin: round; }
+
+aside h2 { margin-bottom: 10px; }
+#events { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 10px; }
+#events li { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; }
+#events .open { border-color: var(--alerta); background: #fff7f1; }
+#events .closed, #events .empty { color: var(--texto2); }
+#events time { display: block; font: 600 12px var(--mono); color: var(--texto2); margin: 2px 0 6px; }
+#events .action { margin-top: 6px; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--linha); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  header, #controls { padding-inline: 14px; }
+}

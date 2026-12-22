@@ -58,6 +58,7 @@ def test_instala_depois_que_a_janela_fecha(tmp_path, monkeypatch):
     monkeypatch.setattr(desktop.updater, "download", lambda *_: ready.set() or (tmp_path / "a.exe", "x"))
     monkeypatch.setattr(desktop.updater, "install", lambda *_: events.append("instalou"))
     monkeypatch.setattr(desktop, "claim_instance", lambda: True)
+    monkeypatch.setattr(desktop, "release_instance", lambda: events.append("soltou"))
 
     def window(*_):
         assert ready.wait(5)
@@ -66,4 +67,4 @@ def test_instala_depois_que_a_janela_fecha(tmp_path, monkeypatch):
 
     monkeypatch.setattr(desktop, "run", window)
     desktop.main()
-    assert events == ["fechou", "instalou"]
+    assert events == ["fechou", "soltou", "instalou"]

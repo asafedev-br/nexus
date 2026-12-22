@@ -5,15 +5,27 @@ import contextlib
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import Body, Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import care, cleanup, organize
 from .engine import Engine
 from .store import Store
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 LOCAL = ("127.0.0.1", "localhost")
+
+
+def from_panel(request: Request):
+    """Só o próprio painel pode mexer em arquivos.
+
+    Outro site aberto no navegador não consegue mandar este cabeçalho sem
+    permissão, que o servidor não dá, e a origem também é conferida.
+    """
+    origin = request.headers.get("origin")
+    if request.headers.get("x-nexus") != "painel" or (origin and origin.split("//")[-1].split(":")[0] not in LOCAL):
+        raise HTTPException(403, "pedido recusado")
 
 
 def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) -> FastAPI:
@@ -72,6 +84,24 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
             pass
         finally:
             clients.discard(queue)
+
+    guarded = [Depends(from_panel)]
+
+    @app.get("/api/care")
+    def get_care():
+        return care.report()
+
+    @app.post("/api/cleanup", dependencies=guarded)
+    def do_cleanup(ids: list[str] = Body(embed=True)):
+        return cleanup.clean(ids)
+
+    @app.post("/api/organize", dependencies=guarded)
+    def do_organize():
+        return {"moved": organize.apply()}
+
+    @app.post("/api/organize/undo", dependencies=guarded)
+    def do_undo():
+        return {"restored": organize.undo()}
 
     app.mount("/", StaticFiles(directory=web, html=True), name="web")
     return app

@@ -6,6 +6,7 @@ import time
 import psutil
 
 from .model import Process, Sample
+from .system import gpu
 
 IDLE = {"system idle process", "idle"}
 
@@ -15,6 +16,7 @@ class Collector:
         self.top = top
         self.cores = psutil.cpu_count() or 1
         self.disk = os.path.abspath(os.sep)
+        self._gpu: tuple[float, float | None] = (0.0, None)  # (quando li, temperatura)
         # A primeira leitura de CPU do psutil é sempre zero.
         psutil.cpu_percent()
         for p in psutil.process_iter():
@@ -42,12 +44,17 @@ class Collector:
         by_memory = sorted(found, key=lambda p: -p.memory)[: self.top]
         return tuple(dict.fromkeys(by_cpu + by_memory))
 
-    @staticmethod
-    def temperature() -> float | None:
-        # O psutil não lê temperatura no Windows nem no macOS.
+    def temperature(self) -> float | None:
         read = getattr(psutil, "sensors_temperatures", None)
         values = [s.current for group in (read() if read else {}).values() for s in group if s.current]
-        return max(values) if values else None
+        if values:
+            return max(values)
+        # No Windows o processador não expõe a temperatura sem driver; a placa de vídeo expõe.
+        when, value = self._gpu
+        if time.time() - when > 10:
+            card = gpu()
+            self._gpu = (time.time(), card["temperature"] if card else None)
+        return self._gpu[1]
 
     def sample(self) -> Sample:
         return Sample(

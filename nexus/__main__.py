@@ -13,6 +13,7 @@ def main():
     summary = commands.add_parser("relatorio", help="resume o histórico gravado")
     summary.add_argument("--horas", type=float, default=24)
     summary.add_argument("--banco", default="nexus.db")
+    commands.add_parser("checar", help="diagnóstico geral do computador (não altera nada)")
     demo = commands.add_parser("demo", help="gera os dados da demonstração")
     demo.add_argument("--saida", type=Path, default=Path("web/demo.json"))
     args = parser.parse_args()
@@ -22,6 +23,17 @@ def main():
 
         write(args.saida)
         print(f"Demonstração gravada em {args.saida}")
+        return
+
+    if args.command == "checar":
+        from . import care
+
+        result = care.report()
+        info = result["info"]
+        print(f"{info['os']} | {info['cpu']} | {info['memory_gb']} GB")
+        for item in result["checks"]:
+            mark = {"problema": "[!]", "atencao": "[?]", "ok": "[ok]"}[item["level"]]
+            print(f"{mark} {item['title']}. {item['detail']}")
         return
 
     if args.command == "relatorio":

@@ -1,3 +1,4 @@
+import os
 import json
 import time
 
@@ -12,6 +13,7 @@ from nexus.engine import Engine
 from nexus.model import Process, Sample
 from nexus.report import report
 from nexus.server import create_app
+from nexus import care, checkup, cleanup, organize, system
 from nexus.stats import baseline, trend
 from nexus.store import Store
 
@@ -160,3 +162,102 @@ def test_server_streams_and_refuses_other_origins(tmp_path):
         with pytest.raises(Exception):
             with client.websocket_connect("/api/live", headers={"host": "127.0.0.1", "origin": "http://evil.example"}) as socket:
                 socket.receive_json()
+
+
+# --- cuidar do PC: tudo em pastas de mentira ---
+
+def _later(monkeypatch):
+    """Adianta o relógio dois dias: no Windows não dá para envelhecer a data de criação."""
+    later = time.time() + 2 * 86400
+    monkeypatch.setattr(time, "time", lambda: later)
+
+
+def _old(path, data=b"x" * 10, days=3):
+    path.write_bytes(data)
+    past = time.time() - days * 86400
+    os.utime(path, (past, past))
+    return path
+
+
+def test_cleanup_only_removes_old_files_inside_the_folder(tmp_path, monkeypatch):
+    inside = tmp_path / "temp"
+    (inside / "sub").mkdir(parents=True)
+    _old(inside / "sub" / "velho.tmp")
+    _old(inside / "novo.tmp", days=-2)  # data no futuro do relógio de teste
+    outside = _old(tmp_path / "fora.txt")
+    places = {"t": ("Teste", inside), "sumida": ("Não existe", tmp_path / "nada")}
+    assert cleanup.scan(places)[0]["files"] == 0  # criado agora: ainda é recente
+    _later(monkeypatch)
+    assert [s["files"] for s in cleanup.scan(places)] == [1, 0]
+    assert cleanup.clean(["t", "sumida", "inexistente"], places) == {"removed": 1, "bytes": 10, "kept": 0}
+    assert outside.exists() and (inside / "novo.tmp").exists()
+
+
+def test_cleanup_keeps_files_in_use_and_knows_its_folders(tmp_path, monkeypatch):
+    _old(tmp_path / "preso.tmp")
+    _later(monkeypatch)
+
+    def locked(_path):
+        raise PermissionError
+
+    monkeypatch.setattr(cleanup.Path, "unlink", locked)
+    assert cleanup.clean(["t"], {"t": ("Teste", tmp_path)})["kept"] == 1
+    assert "usuario" in cleanup.targets()
+
+
+def test_organize_moves_without_overwriting_and_undoes(tmp_path, monkeypatch):
+    folder, log = tmp_path / "Downloads", tmp_path / "log.json"
+    (folder / "Imagens").mkdir(parents=True)
+    (folder / "Imagens" / "a.png").write_bytes(b"antigo")
+    _old(folder / "a.png", b"novo")
+    _old(folder / "b.pdf")
+    _old(folder / "sem-tipo.xyz")
+    _old(folder / "recente.zip", days=-2)
+    assert organize.plan(folder) == []
+    assert organize.plan(tmp_path / "nada") == []
+    _later(monkeypatch)
+    assert organize.apply(folder, log) == 2
+    assert (folder / "Imagens" / "a.png").read_bytes() == b"antigo"
+    assert (folder / "Imagens" / "a (2).png").read_bytes() == b"novo"
+    assert (folder / "recente.zip").exists() and (folder / "sem-tipo.xyz").exists()
+    assert organize.can_undo(log) and organize.undo(log) == 2
+    assert (folder / "a.png").exists() and not organize.can_undo(log) and organize.undo(log) == 0
+    assert organize.downloads().name == "Downloads" and organize.log_path().suffix == ".json"
+
+
+def test_care_report_joins_everything(tmp_path):
+    result = care.report({"t": ("Teste", tmp_path)}, tmp_path, tmp_path / "log.json")
+    assert result["junk"][0]["files"] == 0 and result["moves"] == [] and result["undo"] is False
+    assert any("Downloads" in c["title"] for c in result["checks"])
+
+
+def test_checkup_puts_problems_first():
+    data = care.example()
+    data["info"]["disks"][0].update(percent=95.0, free_gb=20.0)
+    data["info"]["memory_percent"] = 96.0
+    data["info"]["gpu"]["temperature"] = 91.0
+    levels = [c["level"] for c in checkup.checkup(data["info"], data["junk"], data["moves"])]
+    assert levels[:3] == ["problema"] * 3 and levels == sorted(levels, key=["problema", "atencao", "ok"].index)
+
+
+def test_system_info_reads_this_machine():
+    info = system.info()
+    assert info["memory_gb"] > 0 and info["threads"] > 0 and isinstance(info["startup"], list)
+
+
+def test_server_refuses_file_actions_from_other_sites(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(cleanup, "clean", lambda ids: calls.append(ids) or {"removed": 0, "bytes": 0, "kept": 0})
+    monkeypatch.setattr(organize, "apply", lambda: 3)
+    monkeypatch.setattr(organize, "undo", lambda: 3)
+    monkeypatch.setattr(care, "report", lambda: {"ok": True})
+    app = create_app(Collector(), Store(), interval=60, web=tmp_path)
+    mine = {"X-Nexus": "painel"}
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        assert client.get("/api/care").json() == {"ok": True}
+        assert client.post("/api/cleanup", json={"ids": ["usuario"]}).status_code == 403
+        assert client.post("/api/organize", headers={**mine, "Origin": "http://mal.example"}).status_code == 403
+        assert calls == []
+        assert client.post("/api/cleanup", json={"ids": ["usuario"]}, headers=mine).status_code == 200
+        assert client.post("/api/organize", headers=mine).json() == {"moved": 3}
+        assert client.post("/api/organize/undo", headers=mine).json() == {"restored": 3}

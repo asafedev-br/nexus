@@ -1,3 +1,4 @@
+import { setupCare } from "./care.js";
 import { buildCore, drawCore } from "./core.js";
 
 const METRICS = { cpu: "Processador", memoria: "Memória", disco: "Disco" };
@@ -162,8 +163,10 @@ function render() {
   }
 
   const top = active[0];
-  drawCore($("core"), frame.metrics, focus, METRICS);
+  drawCore($("core"), frame.metrics, focus, METRICS, frame.processes ?? []);
   document.body.classList.toggle("alarm", Boolean(top));
+  $("temp").hidden = frame.temperatura == null;
+  $("temp").textContent = `temperatura: ${Math.round(frame.temperatura)} °C`;
   document.querySelector(".verdict").classList.toggle("bad", Boolean(top));
   $("headline").textContent = top ? top.main.title : "Tudo dentro do normal";
   $("advice").textContent = top ? `${top.main.explanation} ${top.main.action}` : "Nenhum programa fugindo do costume.";
@@ -280,6 +283,8 @@ async function startDemo() {
     render();
   };
   const wanted = location.hash.slice(1);
+  const care = await fetch("care.json");
+  if (care.ok) setupCare(await care.json());
   choose(wanted in demo ? wanted : "vazamento");
 }
 
@@ -314,6 +319,7 @@ async function startLive() {
   index = frames.length - 1;
   render();
   connect();
+  setupCare();
   return true;
 }
 

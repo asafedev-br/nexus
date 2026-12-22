@@ -16,6 +16,18 @@ Monitor de computador que aprende o que é normal na sua máquina e avisa, em po
 - Guarda uma semana de histórico em SQLite e gera um resumo com `nexus relatorio`.
 - Na demonstração, clicar num aviso leva ao momento no gráfico.
 
+## Cuidar do PC
+
+Uma segunda aba faz o diagnóstico geral e ajuda a arrumar a casa:
+
+- **Diagnóstico:** espaço em disco, memória, temperatura da placa de vídeo (NVIDIA), tempo sem reiniciar, programas que abrem com o sistema, temporários acumulados e arquivos soltos em Downloads.
+- **Limpeza:** mostra quanto há antes de apagar. Só mexe nas pastas de temporários listadas, só em arquivos parados há mais de um dia, não segue atalhos e pula o que estiver em uso.
+- **Organização:** move os arquivos de Downloads para pastas por tipo. Não apaga, não sobrescreve e tem desfazer.
+
+Nada é alterado sem dois cliques seus. `nexus checar` mostra o diagnóstico no terminal sem tocar em nada.
+
+A temperatura do processador não aparece no Windows: o sistema não a expõe sem um driver de terceiros.
+
 ## Instalação
 
 Precisa de Python 3.11 ou mais novo.

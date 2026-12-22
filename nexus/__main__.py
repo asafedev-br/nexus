@@ -1,0 +1,52 @@
+import argparse
+import time
+from pathlib import Path
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="nexus", description="Monitor com detecção de anomalias")
+    commands = parser.add_subparsers(dest="command")
+    serve = commands.add_parser("painel", help="abre o painel em 127.0.0.1 (padrão)")
+    serve.add_argument("--porta", type=int, default=8765)
+    serve.add_argument("--banco", default="nexus.db")
+    commands.add_parser("terminal", help="mostra os avisos no terminal")
+    demo = commands.add_parser("demo", help="gera os dados da demonstração")
+    demo.add_argument("--saida", type=Path, default=Path("web/demo.json"))
+    args = parser.parse_args()
+
+    if args.command == "demo":
+        from .demo import write
+
+        write(args.saida)
+        print(f"Demonstração gravada em {args.saida}")
+        return
+
+    from .collector import Collector
+
+    if args.command == "terminal":
+        from .engine import Engine
+
+        engine, collector, seen = Engine(), Collector(), 0
+        print("Observando. Ctrl+C para sair.")
+        try:
+            while True:
+                time.sleep(2)
+                engine.push(collector.sample())
+                for e in engine.events[seen:]:
+                    print(f"\n{e.title}\n  {e.explanation}\n  {e.action}")
+                seen = len(engine.events)
+        except KeyboardInterrupt:
+            return
+
+    import uvicorn
+
+    from .server import create_app
+    from .store import Store
+
+    port = getattr(args, "porta", 8765)
+    print(f"Painel em http://127.0.0.1:{port}")
+    uvicorn.run(create_app(Collector(), Store(getattr(args, "banco", "nexus.db"))), host="127.0.0.1", port=port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

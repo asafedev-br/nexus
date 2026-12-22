@@ -1,0 +1,70 @@
+"""Painel local: coleta em segundo plano e envia cada leitura por WebSocket."""
+
+import asyncio
+import contextlib
+from pathlib import Path
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .engine import Engine
+from .store import Store
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+LOCAL = ("127.0.0.1", "localhost")
+
+
+def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) -> FastAPI:
+    engine = Engine()
+    clients: set[asyncio.Queue] = set()
+    history: list[dict] = []
+
+    async def loop():
+        while True:
+            sample = await asyncio.to_thread(collector.sample)
+            before = list(engine.open.values())
+            frame = engine.push(sample)
+            # Grava os abertos e os que acabaram de fechar.
+            store.save(sample, before + [e for e in engine.open.values() if e not in before])
+            history.append(frame)
+            del history[:-360]
+            for queue in clients:
+                queue.put_nowait(frame)
+            await asyncio.sleep(interval)
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_app):
+        task = asyncio.create_task(loop())
+        yield
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+    app = FastAPI(title="NEXUS", lifespan=lifespan)
+    # Os nomes de processos são privados: só atende pelo endereço local.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(LOCAL))
+
+    @app.get("/api/history")
+    def get_history():
+        return {"frames": history, "events": store.events()}
+
+    @app.websocket("/api/live")
+    async def live(socket: WebSocket):
+        origin = socket.headers.get("origin")
+        if origin and origin.split("//")[-1].split(":")[0] not in LOCAL:
+            await socket.close(code=1008)
+            return
+        await socket.accept()
+        queue: asyncio.Queue = asyncio.Queue()
+        clients.add(queue)
+        try:
+            while True:
+                await socket.send_json(await queue.get())
+        except WebSocketDisconnect:
+            pass
+        finally:
+            clients.discard(queue)
+
+    app.mount("/", StaticFiles(directory=web, html=True), name="web")
+    return app

@@ -1,0 +1,129 @@
+import json
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from nexus import demo, scenarios
+from nexus.collector import Collector
+from nexus.detector import RULES, Detector
+from nexus.diagnose import culprit, diagnose, duration
+from nexus.engine import Engine
+from nexus.model import Process, Sample
+from nexus.server import create_app
+from nexus.stats import baseline, trend
+from nexus.store import Store
+
+
+def run(name):
+    engine = Engine()
+    for sample in scenarios.generate(name):
+        engine.push(sample)
+    return engine.events
+
+
+def test_baseline_ignores_one_spike():
+    center, spread = baseline([10, 11, 9, 10, 95], floor=0.1)
+    assert center == 10 and spread < 2
+
+
+def test_trend():
+    slope, rising = trend([(t, 2 * t) for t in range(10)])
+    assert slope == 2 and rising == 1
+    assert trend([(0, 1)]) == (0.0, 0.0)
+
+
+def test_normal_use_with_short_spikes_raises_nothing():
+    for seed in (1, 7, 42):
+        engine = Engine()
+        for sample in scenarios.generate("normal", seed):
+            engine.push(sample)
+        assert engine.events == [], seed
+
+
+def test_leak_is_forecast_before_memory_is_full():
+    events = run("vazamento")
+    forecast = next(e for e in events if e.kind == "tendencia")
+    full = next(s.t for s in scenarios.generate("vazamento") if s.memoria >= 92)
+    assert forecast.metric == "memoria" and forecast.start < full
+    assert "sincronizador.exe" in forecast.explanation
+    assert "h" not in forecast.title.split("cerca de ")[1]
+    assert any(e.kind == "limite" and "sincronizador.exe" in e.explanation for e in events)
+
+
+def test_stuck_process_is_named_and_the_episode_closes():
+    (event,) = run("processo")
+    assert event.metric == "cpu" and "conversor.exe" in event.explanation
+    assert 1500 <= event.start <= 1600 and event.end is not None
+
+
+def test_disk_filling_is_forecast():
+    assert any(e.metric == "disco" and e.kind == "tendencia" for e in run("disco"))
+
+
+def test_long_change_becomes_the_new_normal():
+    detector = Detector(RULES["cpu"])
+    for t in range(60):
+        detector.push(t, 20)
+    states = [detector.push(t, 60).abnormal for t in range(60, 1500)]
+    assert states[10] == "desvio" and states[-1] is None
+
+
+def test_unknown_scenario():
+    with pytest.raises(ValueError):
+        scenarios.generate("x")
+
+
+def test_diagnosis_text():
+    assert [duration(s) for s in (30, 600, 7200, 3 * 86400)] == ["30 s", "10 min", "2 h", "3 dias"]
+    sample = Sample(0, 5, 40, 99, processes=(Process("a", 1, 1),))
+    assert culprit("disco", sample) is None and culprit("cpu", sample) is None
+    assert "abaixo" in diagnose("cpu", "desvio", sample, 50).explanation
+
+
+def test_store_keeps_history_and_drops_old_samples():
+    store = Store()
+    event = diagnose("disco", "limite", Sample(0, 1, 1, 99), None)
+    store.save(Sample(0, 1, 2, 3), [event])
+    store.save(Sample(10**7, 4, 5, 6), [event])
+    assert [s["cpu"] for s in store.samples()] == [4]
+    assert len(store.events()) == 1
+
+
+def test_reopening_closes_old_episodes(tmp_path):
+    path = tmp_path / "h.db"
+    store = Store(path)
+    store.save(Sample(50, 1, 1, 99), [diagnose("disco", "limite", Sample(10, 1, 1, 99), None)])
+    store.db.close()
+    assert Store(path).events()[0]["end"] == 50
+
+
+def test_demo_file(tmp_path):
+    path = tmp_path / "sub" / "demo.json"
+    demo.write(path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert set(data) == set(scenarios.TITLES)
+    assert len(data["disco"]["frames"]) == scenarios.LENGTH
+
+
+def test_collector_reads_this_machine():
+    sample = Collector(top=2).sample()
+    assert 0 <= sample.cpu <= 100 and 0 < sample.memoria <= 100 and sample.processes
+
+
+class Fake:
+    def sample(self):
+        return Sample(time.time(), 99, 50, 50)
+
+
+def test_server_streams_and_refuses_other_origins(tmp_path):
+    (tmp_path / "index.html").write_text("ok")
+    app = create_app(Fake(), Store(), interval=0.01, web=tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        with client.websocket_connect("/api/live", headers={"host": "127.0.0.1"}) as socket:
+            assert socket.receive_json()["metrics"]["cpu"]["value"] == 99
+        assert client.get("/api/history").json()["frames"]
+        assert client.get("/", headers={"host": "evil.example"}).status_code == 400
+        with pytest.raises(Exception):
+            with client.websocket_connect("/api/live", headers={"host": "127.0.0.1", "origin": "http://evil.example"}) as socket:
+                socket.receive_json()

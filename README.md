@@ -49,6 +49,18 @@ Nada é alterado sem dois cliques seus. `nexus checar` mostra o diagnóstico no 
 
 A temperatura do processador não aparece no Windows: o sistema não a expõe sem um driver de terceiros.
 
+## Ferramentas
+
+Sete áreas na barra de baixo, com busca por Ctrl+F.
+
+- **Cuidar:** corrigir tudo, nota de saúde e limpeza, mais de 40 ajustes do Windows com desfazer e perfis, arquivos duplicados.
+- **Programas:** instalar, atualizar e desinstalar pelo winget e pelos desinstaladores oficiais, apps do Windows, sobras e pós-formatação.
+- **Meu PC:** ficha, saúde e otimização dos discos, drivers, bateria, tempo de boot, Windows 11 e desligamento agendado.
+- **Diagnóstico:** por que travou, teste de internet, DNS, tráfego, mapa do disco, benchmark, periféricos e histórico.
+- **Recuperação:** reparar o Windows, pontos de restauração, Central Desfazer, backup e restauração de drivers e Wi-Fi.
+
+Nada desliga o Defender, o Firewall, o UAC ou o Windows Update. O que pede administrador mostra o aviso do próprio Windows. O teste de internet usa o servidor da Cloudflare, e só quando você clica.
+
 ## Instalação
 
 Precisa de Python 3.11 ou mais novo.

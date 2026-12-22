@@ -10,7 +10,7 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request, WebSocket, W
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import apps, care, cleanup, fakedrive, health, incidents, network, organize, startup, storage, system
+from . import apps, care, cleanup, fakedrive, health, incidents, journal, network, organize, startup, storage, system, toolbox
 from .engine import Engine
 from .store import Store
 
@@ -142,6 +142,22 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
         except apps.AppError as error:
             raise HTTPException(400, str(error)) from error
 
+    box = toolbox.Box()
+
+    @app.get("/api/tools/{tool}", dependencies=guarded)
+    def get_tool(tool: str):
+        if tool not in toolbox.ACTIONS:
+            raise HTTPException(404, "ferramenta desconhecida")
+        return {"actions": toolbox.ACTIONS[tool], **box.state(tool)}
+
+    @app.post("/api/tools/{tool}", dependencies=guarded)
+    def run_tool(tool: str, action: str = Body(""), ids: list[str] = Body([]), term: str = Body("")):
+        try:
+            box.start(tool, action, ids, term)
+        except toolbox.ToolError as error:
+            raise HTTPException(400, str(error)) from error
+        return {"actions": toolbox.ACTIONS[tool], **box.state(tool)}
+
     drive_test = fakedrive.Job()
 
     def testable() -> dict[str, Path]:
@@ -152,9 +168,13 @@ def create_app(collector, store: Store, interval: float = 2.0, web: Path = WEB) 
     @app.post("/api/startup", dependencies=guarded)
     def do_startup(id: str = Body(), enabled: bool = Body()):
         try:
+            before = next((e for e in startup.entries() if e["id"] == id), None)
             startup.set_enabled(id, enabled)
         except (ValueError, OSError) as error:
             raise HTTPException(400, str(error)) from error
+        if before and before["enabled"] != enabled:
+            word = "ligado" if enabled else "desligado"
+            journal.add("inicializacao", f"{before['name']} {word}", {"item": id, "enabled": before["enabled"]})
         return {"enabled": enabled}
 
     @app.get("/api/drive")

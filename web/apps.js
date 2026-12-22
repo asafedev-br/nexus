@@ -116,5 +116,5 @@ export function setupApps(isDemo) {
   $("apps-note").hidden = !demo;
   if (demo) found = EXAMPLES;
   $("app-remove").onclick = remove;
-  document.querySelector('#tabs [data-view="apps"]').addEventListener("click", () => !busy && load());
+  document.addEventListener("nexus:view", (e) => e.detail === "apps" && !busy && load());
 }

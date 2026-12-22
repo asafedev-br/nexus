@@ -37,6 +37,8 @@
 /* Temas: só as cores de base mudam; o resto é misturado a partir delas. A cor de problema fica distinta em cada um. */
 :root[data-tema="ouro"] { --fundo: #0c0803; --vidro: #171006; --linha: #4a3711; --azul: #d29522; --ciano: #ffd56b; --tinta: #fff6e2; --texto2: #d6c29a; --alerta: #ff5b3d; }
 :root[data-tema="verde"] { --fundo: #020e09; --vidro: #061a11; --linha: #12492f; --azul: #1fbd74; --ciano: #7dffbd; --tinta: #eafff3; --texto2: #9fd4b8; --alerta: #ffad33; }
+/* claro: mesmas variáveis, invertidas */
+:root[data-tema="claro"] { --fundo: #f2f6fb; --vidro: #ffffff; --linha: #bfd3ea; --azul: #0a66c8; --ciano: #07549f; --tinta: #0b1b2e; --texto2: #3f5873; --alerta: #a85500; color-scheme: light; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; padding-bottom: 104px; background: var(--fundo) radial-gradient(1000px 700px at 50% 380px, var(--brilho) 0%, transparent 70%) no-repeat; color: var(--tinta); font: 15px/1.5 Sora, Figtree, system-ui, sans-serif; }
@@ -474,3 +476,41 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .row-head strong { font-size: 18px; }
   #health-axis { margin-left: 0; }
 }
+
+/* áreas em cima, ferramentas numa tela só */
+#subtabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px 12px 0; }
+#subtabs[hidden] { display: none; }
+#subtabs button { font-size: 13px; padding: 5px 14px; }
+#tool { max-width: 880px; margin: 0 auto; padding-top: 8px; text-align: center; }
+#tool[hidden] { display: none; }
+#tool-about { max-width: 62ch; margin: 0 auto 14px; text-wrap: pretty; }
+#tool-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#tool-actions .go { border-color: var(--azul); color: var(--ciano); font-weight: 600; }
+#tool-status { min-height: 24px; color: var(--ciano); white-space: pre-line; overflow-wrap: anywhere; }
+#tool-status.bad { color: var(--alerta); }
+#tool-search { display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; }
+#tool-search[hidden] { display: none; }
+#tool input[type="search"], #search-term { font: inherit; color: var(--tinta); background: var(--vidro); border: 1px solid var(--linha); border-radius: 2px; padding: 7px 12px; min-width: 0; width: 320px; }
+#tool-rows { list-style: none; margin: 0; padding: 0; text-align: left; }
+#tool-rows li > label, #tool-rows li > div { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--linha); }
+#tool-rows label { cursor: pointer; }
+#tool-rows input { width: 18px; height: 18px; flex: none; accent-color: var(--azul); }
+.what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.what b { display: block; font-weight: 600; }
+.what small { display: block; color: var(--texto2); font-size: 12.5px; }
+.badge { flex: none; font-size: 12px; padding: 2px 9px; border: 1px solid var(--linha-forte); color: var(--texto2); }
+.badge.ok { color: var(--ciano); border-color: var(--ciano); }
+.badge.bad { color: var(--alerta); border-color: var(--alerta); }
+.probes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.probe h3 { margin: 0 0 8px; font: 600 15px Sora, sans-serif; }
+.probe button { margin: 3px; }
+.probe progress, .probe video { display: block; width: 100%; margin-top: 8px; }
+.keys kbd { display: inline-block; margin: 2px; padding: 2px 7px; border: 1px solid var(--azul); font: 500 12px var(--mono); }
+.mousepad { min-height: 90px; border: 1px dashed var(--linha-forte); padding: 8px; user-select: none; }
+.pixels { position: fixed; inset: 0; z-index: 9; cursor: pointer; }
+#search { background: var(--vidro); color: var(--tinta); border: 1px solid var(--azul); padding: 12px; width: min(440px, 92vw); max-height: 70vh; }
+#search::backdrop { background: rgb(0 0 0 / 0.7); }
+#search-term { width: 100%; box-sizing: border-box; }
+#search-list { list-style: none; margin: 8px 0 0; padding: 0; }
+#search-list button { width: 100%; text-align: left; border-color: transparent; }
+@media (max-width: 640px) { #tool input[type="search"] { width: auto; flex: 1; } }

@@ -1,4 +1,5 @@
 // Tela "Cuidar do PC": diagnóstico, limpeza e organização. Nada é alterado sem um clique.
+import { setupNav } from "./nav.js";
 import { drawSectors } from "./hud.js";
 
 const $ = (id) => document.getElementById(id);
@@ -260,26 +261,10 @@ export function setupCare(example) {
     tellTwin();
   }).catch(() => {});
 
-  const tabs = document.querySelectorAll("#tabs [data-view]");
-  // Cada tela tem um endereço; "disco" sozinho já é o nome de um cenário da demonstração.
-  const hashes = { care: "cuidar", incidents: "travou", storage: "raio-x", network: "rede", apps: "aplicativos", health: "historico" };
-  for (const tab of tabs) {
-    tab.onclick = () => {
-      const view = tab.dataset.view;
-      for (const other of tabs) {
-        $(other.dataset.view).hidden = other !== tab;
-        other.setAttribute("aria-pressed", String(other === tab));
-      }
-      $("scenarios").classList.toggle("away", view !== "monitor");
-      history.replaceState(null, "", hashes[view] ? `#${hashes[view]}` : "#");
-      window.scrollTo(0, 0);
-      if (view === "care") {
-        load();
-        if (!demo) drive();
-      }
-      document.dispatchEvent(new CustomEvent("nexus:view", { detail: view }));
-    };
-  }
-  const wanted = Object.keys(hashes).find((view) => location.hash === `#${hashes[view]}`);
-  if (wanted) document.querySelector(`#tabs [data-view="${wanted}"]`).click();
+  setupNav({ demo, onView: (view) => {
+    if (view === "care") {
+      load();
+      if (!demo) drive();
+    }
+  } });
 }

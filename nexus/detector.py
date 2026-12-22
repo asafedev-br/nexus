@@ -74,12 +74,15 @@ class Detector:
         # O normal não aprende com o que é anormal. Se o episódio durar demais,
         # passa a ser o novo costume.
         self.age = self.age + 1 if self.active else 0
-        if not kind or self.age > 10 * WINDOW:
-            self.normal.append(value)
-
         if not self.recent or t - self.recent[-1][0] >= TREND_STEP:
             self.recent.append((t, value))
-        return Verdict(expected, low, high, self.active, self._forecast(value))
+        forecast = self._forecast(value)
+        # Subida contínua também não é "normal": sem isso a faixa acompanharia o
+        # vazamento e nunca o acusaria.
+        if (not kind and forecast is None) or self.age > 10 * WINDOW:
+            self.normal.append(value)
+
+        return Verdict(expected, low, high, self.active, forecast)
 
     def _forecast(self, value: float) -> float | None:
         if not self.rules.forecast or len(self.recent) < TREND_WINDOW:

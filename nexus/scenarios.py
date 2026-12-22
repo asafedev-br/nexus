@@ -8,9 +8,9 @@ STEP = 10  # segundos entre amostras
 LENGTH = 360  # uma hora
 
 TITLES = {
-    "normal": "Uso normal, com picos curtos",
+    "normal": "Uso normal",
     "vazamento": "Vazamento de memória",
-    "processo": "Programa preso no processador",
+    "processo": "Programa travado",
     "disco": "Disco enchendo",
 }
 

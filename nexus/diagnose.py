@@ -58,13 +58,13 @@ def diagnose(
 
     if kind == "tendencia":
         title = f"{name}: enche em cerca de {duration(seconds or 0)}"
-        text = f"Está em {value:.0f}% e subindo sem parar."
+        text = f"Começou a subir sem parar quando estava em {value:.0f}%."
     elif kind == "limite":
         title = f"{name} no limite"
-        text = f"Chegou a {value:.0f}%, faixa em que o computador começa a engasgar."
+        text = f"Passou de {value:.0f}%, faixa em que o computador começa a engasgar."
     else:
         title = f"{name} fora do padrão"
         direction = "acima" if expected is None or value > expected else "abaixo"
         usual = f" O costume recente é {expected:.0f}%." if expected is not None else ""
-        text = f"Está em {value:.0f}%, {direction} do normal deste computador.{usual}"
+        text = f"Foi a {value:.0f}%, {direction} do normal deste computador.{usual}"
     return Event(metric, kind, sample.t, None, title, text + who, ACTIONS[metric])

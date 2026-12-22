@@ -9,6 +9,7 @@ from . import updater
 
 # O que a tela de novidades mostra. Vai junto no programa, então funciona sem internet.
 NEWS = [
+    ("Ícone novo", "Um chip com o N, na área de trabalho e na barra de tarefas."),
     ("Legenda da pontuação", "O Benchmark agora explica o que a nota quer dizer e marca a faixa da sua placa."),
 ]
 
